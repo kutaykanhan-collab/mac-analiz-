@@ -1,0 +1,4 @@
+pydantic>=2.8
+requests>=2.32
+numpy>=1.26
+scipy>=1.13

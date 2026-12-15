@@ -5,6 +5,8 @@
   python -m scripts.run ingest                  # son günlerin sonuçları
   python -m scripts.run analyze [--date 2026-12-15] [--no-coupons]
   python -m scripts.run settle
+  python -m scripts.run static --data ../../data --site ../web/public
+      Sunucusuz mod (GitHub Actions + Pages): veri çek, analiz et, kupon üret, sonuçlandır, JSON yaz.
   python -m scripts.run offline --archive DIR --date 2026-12-15 --out out.json
       Veritabanı ve internet olmadan, Maçkolik arşiv dosyalarından (mackolik_YYYY-MM-DD.json)
       ve football-data CSV'lerinden analiz + kupon üretir. Model denemesi için.
@@ -68,7 +70,22 @@ def main() -> None:
     o.add_argument("--csv-dir", type=Path)
     o.add_argument("--date", type=date.fromisoformat, required=True)
     o.add_argument("--out", type=Path)
+    st = sub.add_parser("static", help="Sunucusuz mod: veriyi çek, analiz et, site JSON'larını yaz (GitHub Actions)")
+    st.add_argument("--data", type=Path, required=True, help="Kalıcı durum klasörü (repoda data/)")
+    st.add_argument("--site", type=Path, required=True, help="Site çıktısı (apps/web/public)")
+    st.add_argument("--date", type=date.fromisoformat)
+    st.add_argument("--offline-archive", type=Path, help="Test: Maçkolik arşiv klasörü")
+    st.add_argument("--backfill-days", type=int, default=240)
+    st.add_argument("--max-backfill", type=int, default=90)
     args = ap.parse_args()
+
+    if args.cmd == "static":
+        import logging
+        logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
+        from app.pipeline.static_site import build
+        meta = build(args.data, args.site, args.date, args.offline_archive, args.backfill_days, args.max_backfill)
+        print(json.dumps(meta, ensure_ascii=False, indent=1))
+        return
 
     if args.cmd == "offline":
         return offline(args.archive, args.date, args.out, args.csv_dir)

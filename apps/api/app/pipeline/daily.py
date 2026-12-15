@@ -41,6 +41,7 @@ class DayOutput:
     analyses: list[MatchAnalysis]
     coupons: list[Coupon]
     stats: dict
+    name_map: dict[str, str] = field(default_factory=dict)
 
 
 def build_football_models(inp: DayInput, p: ModelParams) -> FootballModels:
@@ -102,7 +103,7 @@ def run_day(inp: DayInput, params: ModelParams | None = None, now: datetime | No
         "name_matches": len(fm.name_map), "count_models": list(fm.counts),
         "seconds": {"models": round(t1 - t0, 2), "analysis": round(t2 - t1, 2)},
     }
-    return DayOutput(inp.day, analyses, coupons, stats)
+    return DayOutput(inp.day, analyses, coupons, stats, fm.name_map)
 
 
 def history_window(day: date, days: int = 400) -> tuple[date, date]:
