@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+    --primary: 152 60% 36%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 40% 96%;
+    --secondary-foreground: 222 47% 11%;
+    --muted: 210 40% 96%;
+    --muted-foreground: 215 16% 42%;
+    --accent: 210 40% 94%;
+    --accent-foreground: 222 47% 11%;
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 214 32% 89%;
+    --input: 214 32% 89%;
+    --ring: 152 60% 36%;
+    --win: 152 60% 40%;
+    --loss: 0 72% 55%;
+    --warn: 38 92% 50%;
+    --radius: 0.75rem;
+  }
+  .dark {
+    --background: 222 30% 7%;
+    --foreground: 210 30% 96%;
+    --card: 222 28% 10%;
+    --card-foreground: 210 30% 96%;
+    --primary: 152 62% 45%;
+    --primary-foreground: 222 30% 7%;
+    --secondary: 222 22% 16%;
+    --secondary-foreground: 210 30% 96%;
+    --muted: 222 22% 14%;
+    --muted-foreground: 215 18% 65%;
+    --accent: 222 22% 18%;
+    --accent-foreground: 210 30% 96%;
+    --destructive: 0 65% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 222 20% 18%;
+    --input: 222 20% 20%;
+    --ring: 152 62% 45%;
+    --win: 152 62% 45%;
+    --loss: 0 70% 60%;
+    --warn: 38 92% 55%;
+  }
+  * { @apply border-border; }
+  body { @apply bg-background text-foreground antialiased; font-feature-settings: "tnum" 1; }
+}
+
+@layer utilities {
+  .tabular { font-variant-numeric: tabular-nums; }
+}

@@ -1,0 +1,217 @@
+// Backend şemalarının (apps/api/app/schemas/api.py ve analysis/domain.py) karşılıkları.
+// `npm run gen:types` ile lib/openapi.d.ts otomatik üretilebilir; bu dosya okunabilir takma adlar sağlar.
+
+export type Sport = "football" | "basketball";
+export type Quality = "rich" | "thin" | "cold" | "odds_only" | "none";
+export type Risk = "low" | "medium" | "high";
+export type LegOutcome = "pending" | "won" | "lost" | "void";
+
+export interface TeamOut {
+  id: number;
+  name: string;
+}
+
+export interface MatchSummary {
+  id: number;
+  external_id: string;
+  sport: Sport;
+  competition: string;
+  competition_key: string;
+  country: string | null;
+  kickoff: string;
+  status: string;
+  home: TeamOut;
+  away: TeamOut;
+  home_score: number | null;
+  away_score: number | null;
+  data_quality: Quality | null;
+  exp_home: number | null;
+  exp_away: number | null;
+  p_home: number | null;
+  p_draw: number | null;
+  p_away: number | null;
+  p_over25: number | null;
+  p_btts: number | null;
+  best_edge: number | null;
+  is_derby: boolean;
+}
+
+export interface MarketPrediction {
+  market: string;
+  selection: string;
+  line: number | null;
+  p_model: number;
+  p_market: number | null;
+  p_final: number;
+  odds: number | null;
+  fair_odds: number;
+  edge: number | null;
+  has_odds: boolean;
+}
+
+export interface Distribution {
+  stat: "corners" | "cards" | "shots" | "sot";
+  exp_home: number;
+  exp_away: number;
+  exp_total: number;
+  interval_60: [number, number];
+  dispersion: number;
+  pmf_total: number[];
+}
+
+export interface Factor {
+  name: string;
+  target: string;
+  multiplier: number;
+  reason: string;
+}
+
+export interface FormSummary {
+  n: number;
+  W: number;
+  D: number;
+  L: number;
+  streak: string;
+  scored: number;
+  conceded: number;
+  points_avg?: number;
+  btts_pct?: number;
+  over25_pct?: number;
+  clean_sheet_pct?: number;
+  corners?: number;
+  shots?: number;
+  sot?: number;
+  last: { date: string; venue: "E" | "D"; opp: string; score: string; competition: string }[];
+}
+
+export interface TeamForm {
+  overall: FormSummary | null;
+  home: FormSummary | null;
+  away: FormSummary | null;
+}
+
+export interface Analysis {
+  model_version: string;
+  data_quality: Quality;
+  exp_home: number | null;
+  exp_away: number | null;
+  score_matrix: number[][] | null;
+  top_scores: [string, number][];
+  markets: MarketPrediction[];
+  distributions: Distribution[];
+  factors: Factor[];
+  form: { home: TeamForm | null; away: TeamForm | null } | null;
+  h2h: { date: string; home: string; away: string; score: string; competition: string }[];
+  notes: string[];
+  fixture: { home: string; away: string; sport: Sport; competition_name: string | null };
+}
+
+export interface OddsPoint {
+  market: string;
+  selection: string;
+  line: number | null;
+  price: number;
+  bookmaker: string;
+  captured_at: string;
+}
+
+export interface MatchDetail {
+  match: MatchSummary;
+  analysis: Analysis | null;
+  odds_history: OddsPoint[];
+}
+
+export interface LegOut {
+  id: number;
+  match_id: number;
+  home: string;
+  away: string;
+  sport: Sport;
+  competition: string;
+  kickoff: string;
+  market: string;
+  selection: string;
+  line: number | null;
+  label: string;
+  odds: number;
+  odds_estimated: boolean;
+  p: number;
+  outcome: LegOutcome;
+}
+
+export interface CouponOut {
+  id: number;
+  day: string;
+  strategy: string;
+  name: string;
+  risk: Risk;
+  total_odds: number;
+  p_hit: number;
+  expected_value: number;
+  stake_pct: number;
+  odds_estimated: boolean;
+  rationale: string[];
+  status: LegOutcome;
+  settled_odds: number | null;
+  source: "auto" | "manual";
+  legs: LegOut[];
+}
+
+export interface StrategyPerf {
+  strategy: string;
+  name: string;
+  coupons: number;
+  settled: number;
+  won: number;
+  hit_rate: number | null;
+  expected_hit_rate: number | null;
+  roi_flat: number | null;
+  avg_odds: number | null;
+}
+
+export interface CalibrationBucket {
+  bucket: string;
+  n: number;
+  predicted: number;
+  observed: number;
+}
+
+export interface Performance {
+  since: string;
+  strategies: StrategyPerf[];
+  calibration: CalibrationBucket[];
+  brier: number | null;
+  total_predictions: number;
+}
+
+export interface CompetitionOut {
+  key: string;
+  name: string;
+  sport: Sport;
+  country: string | null;
+}
+
+export interface ParamsVersion {
+  version: string;
+  active: boolean;
+  note: string | null;
+  params: Record<string, unknown>;
+  created_at: string | null;
+}
+
+export interface ApiKeyOut {
+  provider: string;
+  masked: string;
+  enabled: boolean;
+  updated_at: string | null;
+}
+
+export interface JobRun {
+  id: number;
+  job: string;
+  started_at: string;
+  finished_at: string | null;
+  ok: boolean | null;
+  stats: Record<string, unknown>;
+  error: string | null;
+}
