@@ -1,0 +1,53 @@
+# Yerel geliştirme / tek sunucu kurulumu:  docker compose up --build
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: spor
+      POSTGRES_PASSWORD: spor
+      POSTGRES_DB: spor
+    volumes: [pgdata:/var/lib/postgresql/data]
+    ports: ["5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U spor"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+
+  api:
+    build: ./apps/api
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://spor:spor@db:5432/spor
+      REDIS_URL: redis://redis:6379/0
+    depends_on:
+      db: {condition: service_healthy}
+      redis: {condition: service_started}
+    ports: ["8000:8000"]
+    volumes: [archive:/app/data/raw]
+
+  worker:
+    build: ./apps/api
+    command: celery -A app.workers.tasks worker -l info --concurrency 2
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://spor:spor@db:5432/spor
+      REDIS_URL: redis://redis:6379/0
+    depends_on: [api]
+    volumes: [archive:/app/data/raw]
+
+  beat:
+    build: ./apps/api
+    command: celery -A app.workers.tasks beat -l info
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://spor:spor@db:5432/spor
+      REDIS_URL: redis://redis:6379/0
+    depends_on: [worker]
+
+volumes:
+  pgdata:
+  archive:
