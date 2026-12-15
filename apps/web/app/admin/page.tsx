@@ -382,7 +382,7 @@ function Keys({ call }: { call: Call }) {
     <Card>
       <CardHeader>
         <CardTitle>API anahtarları</CardTitle>
-        <CardDescription>Veritabanında SECRET_KEY ile şifrelenir. .env'deki değer varsa o önceliklidir.</CardDescription>
+        <CardDescription>{"Veritabanında SECRET_KEY ile şifrelenir. .env'deki değer varsa o önceliklidir."}</CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
         {err && <Alert tone="error" title={err} />}

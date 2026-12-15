@@ -15,7 +15,7 @@ import requests
 
 log = logging.getLogger(__name__)
 
-USER_AGENT = "SporAnalizPlatform/1.0 (+https://github.com/; istatistik amaçlı, düşük frekans)"
+USER_AGENT = "SporAnalizPlatform/1.0 (statistics, low frequency)"  # HTTP başlıkları yalnızca ASCII olabilir
 
 
 class Cache(Protocol):

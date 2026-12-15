@@ -135,6 +135,9 @@ class MackolikProvider(HttpProvider):
     default_ttl = 300
 
     def __init__(self, archive_dir: Path | None = None, **kw) -> None:
+        # Kaynak tarayıcı dışı istemcileri reddedebildiği için tarayıcı benzeri başlık (eski sistemde de böyle)
+        kw.setdefault("headers", {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+                                                "(KHTML, like Gecko) Chrome/130.0 Safari/537.36"})
         super().__init__(**kw)
         self.archive_dir = archive_dir
 
