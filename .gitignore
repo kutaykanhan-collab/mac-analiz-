@@ -11,3 +11,5 @@ node_modules/
 out/
 *.log
 .DS_Store
+apps/web/public/data/
+data/cache/

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input, Select, Textarea } from "@/components/ui/input";
 import { API_URL } from "@/lib/api";
+import { STATIC } from "@/lib/data";
 import { MARKET_LABEL } from "@/lib/labels";
 import type { ApiKeyOut, JobRun, MatchSummary, ParamsVersion } from "@/lib/types";
 import { time, todayIso } from "@/lib/utils";
@@ -47,6 +48,21 @@ function useAdminApi(token: string) {
 }
 
 export default function AdminPage() {
+  if (STATIC) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold tracking-tight">Admin</h1>
+        <Alert title="Sunucusuz modda admin paneli yok">
+          Site GitHub Actions ile her gün otomatik güncellenir. Elle güncellemek için: GitHub → repo → Actions → &quot;Günlük
+          analiz&quot; → Run workflow. Model parametreleri apps/api/app/analysis/params.py dosyasındadır.
+        </Alert>
+      </div>
+    );
+  }
+  return <AdminFull />;
+}
+
+function AdminFull() {
   const [token, setToken] = useState("");
   const [draft, setDraft] = useState("");
   const [ok, setOk] = useState<boolean | null>(null);
@@ -200,7 +216,7 @@ function ManualCoupon({ call }: { call: Call }) {
   const [legs, setLegs] = useState<LegDraft[]>([]);
   const [msg, setMsg] = useState<string | null>(null);
 
-  const add = () => setLegs((l) => [...l, { match_id: matches?.[0]?.id ?? 0, market: "1X2", selection: "1", line: "", odds: "", p: "" }]);
+  const add = () => setLegs((l) => [...l, { match_id: Number(matches?.[0]?.id ?? 0), market: "1X2", selection: "1", line: "", odds: "", p: "" }]);
   const upd = (i: number, k: keyof LegDraft, v: string) =>
     setLegs((l) => l.map((x, j) => (j === i ? { ...x, [k]: k === "match_id" ? Number(v) : v } : x)));
 

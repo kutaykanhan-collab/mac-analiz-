@@ -1,19 +1,20 @@
-import { Suspense } from "react";
-import Link from "next/link";
+"use client";
 
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+
+import Loading from "@/app/loading";
 import { CouponCard } from "@/components/coupon-card";
 import { FilterBar } from "@/components/filter-bar";
 import { MatchRow } from "@/components/match-row";
+import { PageShell } from "@/components/page-shell";
+import { UpdatedAt } from "@/components/updated-at";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { getCoupons, getMatches, safe } from "@/lib/api";
+import { loadDay, useDefaultDay, useLoad } from "@/lib/data";
 import type { CouponOut, MatchSummary } from "@/lib/types";
-import { dayLabel, todayIso } from "@/lib/utils";
-
-export const dynamic = "force-dynamic";
-
-type SP = { day?: string; risk?: string; sport?: string; market?: string };
+import { dayLabel } from "@/lib/utils";
 
 const COUPON_FILTERS = [
   { key: "risk", label: "Risk", options: [{ value: "low", label: "Düşük" }, { value: "medium", label: "Orta" }, { value: "high", label: "Yüksek" }] },
@@ -32,7 +33,7 @@ const COUPON_FILTERS = [
   },
 ];
 
-/** Öne çıkan maçlar: tam/skor verili, derbi ya da en yüksek edge'li maçlar. */
+/** Öne çıkan maçlar: derbiler, veri kalitesi yüksek ve value'su olan maçlar. */
 function featured(ms: MatchSummary[]) {
   const score = (m: MatchSummary) =>
     (m.is_derby ? 2 : 0) + (m.data_quality === "rich" ? 1.5 : m.data_quality === "thin" ? 1 : 0) + Math.max(m.best_edge ?? -1, -0.2) * 5;
@@ -42,15 +43,29 @@ function featured(ms: MatchSummary[]) {
     .slice(0, 8);
 }
 
-export default async function Home({ searchParams }: { searchParams: SP }) {
-  const day = searchParams.day ?? todayIso();
-  const [coupons, matches] = await Promise.all([
-    safe(getCoupons({ ...searchParams, day }), [] as CouponOut[]),
-    safe(getMatches({ day }), [] as MatchSummary[]),
-  ]);
-  const err = coupons.error ?? matches.error;
-  const allNegative = coupons.data.length > 0 && coupons.data.every((c) => c.expected_value <= 0);
-  const top = featured(matches.data);
+function filterCoupons(cs: CouponOut[], sp: URLSearchParams) {
+  const risk = sp.get("risk");
+  const sport = sp.get("sport");
+  const market = sp.get("market");
+  return cs.filter(
+    (c) =>
+      (!risk || c.risk === risk) &&
+      (!sport || c.legs.every((l) => l.sport === sport)) &&
+      (!market || c.legs.some((l) => l.market === market)),
+  );
+}
+
+function Home() {
+  const sp = useSearchParams();
+  const defDay = useDefaultDay();
+  const day = sp.get("day") ?? defDay;
+  const res = useLoad(() => (day ? loadDay(day) : Promise.resolve(null)), [day]);
+  if (!day || res.loading) return <Loading />;
+
+  const data = res.data;
+  const coupons = filterCoupons(data?.coupons ?? [], sp);
+  const allNegative = coupons.length > 0 && coupons.every((c) => c.expected_value <= 0);
+  const top = featured(data?.matches ?? []);
 
   return (
     <div className="space-y-8">
@@ -59,17 +74,17 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
           <div>
             <h1 className="text-2xl font-bold tracking-tight">Günün kuponları</h1>
             <p className="text-sm text-muted-foreground">
-              {dayLabel(day)} · {matches.data.length} maç analiz edildi
+              {dayLabel(day)}
+              {data?.matches.length ? ` · ${data.matches.length} maç analiz edildi` : ""}
             </p>
+            <UpdatedAt />
           </div>
-          <Suspense>
-            <FilterBar filters={COUPON_FILTERS} />
-          </Suspense>
+          <FilterBar filters={COUPON_FILTERS} defaultDay={day} />
         </div>
 
-        {err && (
+        {res.error && (
           <Alert tone="error" title="Veri alınamadı">
-            {err}. API çalışıyor mu? (NEXT_PUBLIC_API_URL)
+            {res.error}
           </Alert>
         )}
         {allNegative && (
@@ -78,30 +93,42 @@ export default async function Home({ searchParams }: { searchParams: SP }) {
             olasılık/oran dengesini gösterir ama uzun vadede kâr beklenmez.
           </Alert>
         )}
-        {!err && coupons.data.length === 0 && (
-          <Alert title="Bu gün için kupon yok">Kuponlar her sabah 10:00 civarında üretilir. Filtreleri temizlemeyi deneyin.</Alert>
+        {!res.error && coupons.length === 0 && (
+          <Alert title="Bu gün için kupon yok">Kuponlar her sabah üretilir. Filtreleri temizlemeyi ya da başka bir günü deneyin.</Alert>
         )}
 
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {coupons.data.map((c) => (
+          {coupons.map((c) => (
             <CouponCard key={c.id} c={c} />
           ))}
         </div>
       </section>
 
-      <section>
-        <Card>
-          <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>Öne çıkan maçlar</CardTitle>
-            <Button asChild variant="outline" size="sm">
-              <Link href={`/matches?day=${day}`}>Tüm maçlar</Link>
-            </Button>
-          </CardHeader>
-          <CardContent className="divide-y p-2">
-            {top.length ? top.map((m) => <MatchRow key={m.id} m={m} />) : <p className="p-4 text-sm text-muted-foreground">Maç yok.</p>}
-          </CardContent>
-        </Card>
-      </section>
+      {top.length > 0 && (
+        <section>
+          <Card>
+            <CardHeader className="flex-row items-center justify-between">
+              <CardTitle>Öne çıkan maçlar</CardTitle>
+              <Button asChild variant="outline" size="sm">
+                <Link href={`/matches?day=${day}`}>Tüm maçlar</Link>
+              </Button>
+            </CardHeader>
+            <CardContent className="divide-y p-2">
+              {top.map((m) => (
+                <MatchRow key={m.id} m={m} />
+              ))}
+            </CardContent>
+          </Card>
+        </section>
+      )}
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <PageShell>
+      <Home />
+    </PageShell>
   );
 }

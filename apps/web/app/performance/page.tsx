@@ -1,16 +1,16 @@
+"use client";
+
+import Loading from "@/app/loading";
 import { CalibrationChart, HitRateChart } from "@/components/performance-charts";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { getPerformance, safe } from "@/lib/api";
+import { loadPerformance, useLoad } from "@/lib/data";
 import { cn, odds, pct, signedPct } from "@/lib/utils";
 
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Performans" };
-
-export default async function PerformancePage({ searchParams }: { searchParams: { days?: string } }) {
-  const days = Number(searchParams.days ?? 90);
-  const res = await safe(getPerformance(days), null);
-  if (!res.data) return <Alert tone="error" title="Veri alınamadı">{res.error}</Alert>;
+export default function PerformancePage() {
+  const res = useLoad(() => loadPerformance(120), []);
+  if (res.loading) return <Loading />;
+  if (!res.data) return <Alert tone="error" title="Veri alınamadı">{res.error ?? "Henüz performans verisi yok."}</Alert>;
   const p = res.data;
 
   return (

@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { QualityBadge } from "@/components/badges";
 import { ProbBar } from "@/components/ui/prob-bar";
+import { matchHref } from "@/lib/data";
 import type { MatchSummary } from "@/lib/types";
 import { cn, pct, time } from "@/lib/utils";
 
@@ -11,7 +12,7 @@ export function MatchRow({ m }: { m: MatchSummary }) {
   const hasProbs = m.p_home !== null;
   return (
     <Link
-      href={`/matches/${m.id}`}
+      href={matchHref(m.id)}
       className="grid grid-cols-[3rem_1fr_auto] items-center gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-accent sm:grid-cols-[3rem_1fr_14rem_auto]"
     >
       <span className="text-sm tabular text-muted-foreground">{time(m.kickoff)}</span>

@@ -7,12 +7,12 @@ export type Risk = "low" | "medium" | "high";
 export type LegOutcome = "pending" | "won" | "lost" | "void";
 
 export interface TeamOut {
-  id: number;
+  id: number | string;
   name: string;
 }
 
 export interface MatchSummary {
-  id: number;
+  id: number | string; // API modunda sayı, statik modda bülten kimliği (ör. "mk:4578091")
   external_id: string;
   sport: Sport;
   competition: string;
@@ -123,7 +123,7 @@ export interface MatchDetail {
 
 export interface LegOut {
   id: number;
-  match_id: number;
+  match_id: number | string;
   home: string;
   away: string;
   sport: Sport;
@@ -214,4 +214,18 @@ export interface JobRun {
   ok: boolean | null;
   stats: Record<string, unknown>;
   error: string | null;
+}
+
+export interface Meta {
+  generated_at: string;
+  today: string;
+  days: string[];
+  model_version: string;
+  stats: Record<string, unknown>;
+}
+
+export interface DayData {
+  day: string;
+  matches: MatchSummary[];
+  coupons: CouponOut[];
 }

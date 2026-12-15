@@ -40,6 +40,19 @@ Ayrıntılı tasarım: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
 ## Kurulum
 
+### En kolay yol: GitHub Actions + GitHub Pages (sunucusuz, ücretsiz)
+
+Sunucu, veritabanı ya da hesap gerekmez. GitHub her gün 5 kez (09:17, 13:17, 16:17, 20:47, 01:47) bülteni çeker, analiz eder, sabah kuponları üretir, biten maçları sonuçlandırır ve siteyi yayınlar.
+
+1. Repo **Public** olmalı (ücretsiz planda Pages için).
+2. **Settings → Pages → Source: GitHub Actions**.
+3. **Actions → Günlük analiz → Run workflow** (ya da bir sonraki zamanlanmış çalışmayı bekle).
+4. Telefondan `https://KULLANICI.github.io/REPO/` adresini aç. "Ana ekrana ekle" ile uygulama gibi kullanabilirsin.
+
+Kalıcı durum `data/` klasöründe tutulur ([ayrıntı](data/README.md)). İlk çalıştırmalarda geçmiş sonuçlar parça parça doldurulduğu için modelin ilk birkaç gün "az veri" seviyesinde kalması normaldir. Bu modda admin paneli yoktur; aşağıdaki tam kurulum ise admin dahil her şeyi içerir.
+
+### Tam kurulum (API + veritabanı + admin)
+
 ### Docker ile (önerilen)
 
 ```bash

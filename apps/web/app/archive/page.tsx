@@ -1,16 +1,13 @@
-import { Suspense } from "react";
+"use client";
 
+import { useSearchParams } from "next/navigation";
+
+import Loading from "@/app/loading";
 import { CouponCard } from "@/components/coupon-card";
 import { FilterBar } from "@/components/filter-bar";
+import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
-import { getArchive, safe } from "@/lib/api";
-import type { CouponOut } from "@/lib/types";
-import { shiftDay, todayIso } from "@/lib/utils";
-
-export const dynamic = "force-dynamic";
-export const metadata = { title: "Kupon arşivi" };
-
-type SP = { status?: string; strategy?: string; range?: string };
+import { loadArchive, useLoad } from "@/lib/data";
 
 const FILTERS = [
   {
@@ -42,16 +39,20 @@ const FILTERS = [
       { value: "basketbol", label: "Sadece basketbol" },
       { value: "karisik", label: "Karışık" },
       { value: "korner_kart", label: "Korner & kart" },
-      { value: "manuel", label: "Manuel" },
     ],
   },
 ];
 
-export default async function ArchivePage({ searchParams }: { searchParams: SP }) {
-  const end = todayIso();
-  const start = shiftDay(end, -Number(searchParams.range ?? 30));
-  const res = await safe(getArchive({ start, end, status: searchParams.status, strategy: searchParams.strategy }), [] as CouponOut[]);
-  const settled = res.data.filter((c) => c.status === "won" || c.status === "lost");
+function Archive() {
+  const sp = useSearchParams();
+  const range = Number(sp.get("range") ?? 30);
+  const status = sp.get("status");
+  const strategy = sp.get("strategy");
+  const res = useLoad(() => loadArchive(range), [range]);
+  if (res.loading) return <Loading />;
+
+  const list = (res.data ?? []).filter((c) => (!status || c.status === status) && (!strategy || c.strategy === strategy));
+  const settled = list.filter((c) => c.status === "won" || c.status === "lost");
   const won = settled.filter((c) => c.status === "won");
   const roi = settled.length ? (won.reduce((s, c) => s + (c.settled_odds ?? 0), 0) - settled.length) / settled.length : null;
 
@@ -61,21 +62,28 @@ export default async function ArchivePage({ searchParams }: { searchParams: SP }
         <div>
           <h1 className="text-2xl font-bold tracking-tight">Kupon arşivi</h1>
           <p className="text-sm text-muted-foreground tabular">
-            {res.data.length} kupon · sonuçlanan {settled.length} · tutan {won.length}
+            {list.length} kupon · sonuçlanan {settled.length} · tutan {won.length}
             {settled.length > 0 && ` (%${((won.length / settled.length) * 100).toFixed(0)})`}
             {roi !== null && ` · sabit stake ROI ${roi > 0 ? "+" : ""}${(roi * 100).toFixed(1)}%`}
           </p>
         </div>
-        <Suspense>
-          <FilterBar filters={FILTERS} withDay={false} />
-        </Suspense>
+        <FilterBar filters={FILTERS} withDay={false} />
       </div>
       {res.error && <Alert tone="error" title="Veri alınamadı">{res.error}</Alert>}
+      {!res.error && list.length === 0 && <Alert title="Kupon yok" />}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {res.data.map((c) => (
+        {list.map((c) => (
           <CouponCard key={c.id} c={c} showDay />
         ))}
       </div>
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <PageShell>
+      <Archive />
+    </PageShell>
   );
 }

@@ -6,6 +6,7 @@ import { useState } from "react";
 
 import { OutcomeBadge, OutcomeIcon, RiskBadge } from "@/components/badges";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { matchHref } from "@/lib/data";
 import { ProbBar } from "@/components/ui/prob-bar";
 import type { CouponOut } from "@/lib/types";
 import { cn, odds, pct, signedPct, time } from "@/lib/utils";
@@ -36,7 +37,7 @@ export function CouponCard({ c, showDay = false }: { c: CouponOut; showDay?: boo
             <li key={l.id} className="flex items-center gap-2 px-3 py-2 text-sm">
               <OutcomeIcon outcome={l.outcome} />
               <div className="min-w-0 flex-1">
-                <Link href={`/matches/${l.match_id}`} className="block truncate font-medium hover:underline">
+                <Link href={matchHref(l.match_id)} className="block truncate font-medium hover:underline">
                   {l.home} – {l.away}
                 </Link>
                 <p className="truncate text-xs text-muted-foreground">

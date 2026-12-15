@@ -1,44 +1,41 @@
+"use client";
+
 import { Flame } from "lucide-react";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 
+import Loading from "@/app/loading";
 import { QualityBadge } from "@/components/badges";
 import { DistributionChart } from "@/components/match/distribution-chart";
 import { FormPanel, H2H } from "@/components/match/form-panel";
 import { MarketTable } from "@/components/match/market-table";
 import { OddsHistory } from "@/components/match/odds-history";
 import { ScoreMatrix } from "@/components/match/score-matrix";
+import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProbBar } from "@/components/ui/prob-bar";
-import { ApiError, getMatch } from "@/lib/api";
-import type { Analysis, MarketPrediction, MatchDetail } from "@/lib/types";
+import { loadMatch, useLoad } from "@/lib/data";
+import type { Analysis, MarketPrediction } from "@/lib/types";
 import { dayLabel, pct, time } from "@/lib/utils";
-
-export const dynamic = "force-dynamic";
 
 function find(a: Analysis, market: string, sel: string, line: number | null = null): MarketPrediction | undefined {
   return a.markets.find((m) => m.market === market && m.selection === sel && (line === null || m.line === line));
 }
 
-export async function generateMetadata({ params }: { params: { id: string } }) {
-  try {
-    const d = await getMatch(params.id);
-    return { title: `${d.match.home.name} – ${d.match.away.name}` };
-  } catch {
-    return { title: "Maç" };
-  }
-}
-
-export default async function MatchPage({ params }: { params: { id: string } }) {
-  let d: MatchDetail;
-  try {
-    d = await getMatch(params.id);
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 404) notFound();
-    return <Alert tone="error" title="Maç yüklenemedi">{e instanceof Error ? e.message : String(e)}</Alert>;
-  }
+function MatchView() {
+  const id = useSearchParams().get("id") ?? "";
+  const res = useLoad(() => (id ? loadMatch(id) : Promise.resolve(null)), [id]);
+  if (res.loading) return <Loading />;
+  if (res.error) return <Alert tone="error" title="Maç yüklenemedi">{res.error}</Alert>;
+  const d = res.data;
+  if (!d)
+    return (
+      <Alert title="Maç bulunamadı">
+        Maç detayları yalnızca güncel bülten için saklanır. <Link href="/" className="underline">Ana sayfaya dön</Link>
+      </Alert>
+    );
   const { match: m, analysis: a } = d;
   const isFb = m.sport === "football";
   const home = m.home.name;
@@ -231,5 +228,13 @@ export default async function MatchPage({ params }: { params: { id: string } }) 
         </>
       )}
     </div>
+  );
+}
+
+export default function Page() {
+  return (
+    <PageShell>
+      <MatchView />
+    </PageShell>
   );
 }

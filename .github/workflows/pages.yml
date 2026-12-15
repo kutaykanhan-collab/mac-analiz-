@@ -1,0 +1,76 @@
+name: Günlük analiz
+
+on:
+  schedule:
+    - cron: "17 6 * * *"    # 09:17 (TR) bülten, analiz, günün kuponları
+    - cron: "17 10 * * *"   # 13:17 oran tazeleme
+    - cron: "17 13 * * *"   # 16:17 oran tazeleme
+    - cron: "47 17 * * *"   # 20:47 biten maçlar
+    - cron: "47 22 * * *"   # 01:47 gece sonuçlandırma
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["apps/**", ".github/workflows/pages.yml"]
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: gunluk-analiz
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: apps/api/requirements-static.txt
+      - run: pip install -r apps/api/requirements-static.txt
+
+      - name: Veri çek, analiz et, kupon üret, sonuçlandır
+        working-directory: apps/api
+        run: python -m scripts.run static --data ../../data --site ../web/public
+
+      - name: Kalıcı veriyi kaydet
+        run: |
+          git config user.name "analiz-bot"
+          git config user.email "analiz-bot@users.noreply.github.com"
+          git add data/results data/coupons data/predictions
+          if ! git diff --cached --quiet; then
+            git commit -m "Veri $(TZ=Europe/Istanbul date +'%Y-%m-%d %H:%M')"
+            for i in 1 2 3; do git pull --rebase origin main && git push && break; sleep 5; done
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Siteyi derle
+        working-directory: apps/web
+        env:
+          NEXT_PUBLIC_DATA_MODE: static
+          NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+          NEXT_TELEMETRY_DISABLED: 1
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/web/out
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

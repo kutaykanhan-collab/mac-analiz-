@@ -15,12 +15,22 @@ export interface FilterDef {
 }
 
 /** URL arama parametrelerini düzenleyen filtre çubuğu. Sayfalar sunucu tarafında bu parametrelerle veri çeker. */
-export function FilterBar({ filters, withDay = true, withSearch = false }: { filters: FilterDef[]; withDay?: boolean; withSearch?: boolean }) {
+export function FilterBar({
+  filters,
+  withDay = true,
+  withSearch = false,
+  defaultDay,
+}: {
+  filters: FilterDef[];
+  withDay?: boolean;
+  withSearch?: boolean;
+  defaultDay?: string;
+}) {
   const router = useRouter();
   const path = usePathname();
   const sp = useSearchParams();
   const [pending, start] = useTransition();
-  const day = sp.get("day") ?? todayIso();
+  const day = sp.get("day") ?? defaultDay ?? todayIso();
 
   function set(key: string, value: string | null) {
     const p = new URLSearchParams(sp.toString());
