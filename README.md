@@ -34,7 +34,7 @@ Günün bültenindeki **bütün futbol ve basketbol maçlarını** istatistiksel
 | `apps/api/app/models` | PostgreSQL şeması (SQLAlchemy 2) |
 | `apps/api/app/routers` | REST uçları (public + admin) |
 | `apps/api/app/workers` | Celery görevleri ve zamanlama |
-| `apps/web` | Next.js arayüzü |
+| `apps/web` | Next.js 14 arayüzü: günün kuponları, maç detayı, arşiv, performans, admin ([ayrıntı](apps/web/README.md)) |
 
 Ayrıntılı tasarım: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
 
