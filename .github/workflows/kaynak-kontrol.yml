@@ -1,0 +1,38 @@
+name: Kaynak kontrolü
+# Canlı veri kaynaklarına erişimi ve tarayıcıdan (CORS) okunabilirliği sınar. Elle çalıştırılır.
+on:
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Kaynakları sına
+        run: |
+          UA="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
+          ORIGIN="https://kutaykanhan-collab.github.io"
+          D=$(TZ=Europe/Istanbul date +%Y%m%d); DTR=$(TZ=Europe/Istanbul date +%d/%m/%Y)
+          probe() {
+            echo "=== $1"
+            curl -s -o /tmp/body -D /tmp/h -m 25 -A "$UA" -H "Origin: $ORIGIN" -H "Accept: application/json" "$2" || true
+            grep -iE "^HTTP|access-control-allow-origin|content-type|cache-control|server:" /tmp/h | tr -d '\r'
+            echo "boyut: $(wc -c < /tmp/body)  baş: $(head -c 160 /tmp/body | tr -d '\n')"
+          }
+          probe "FotMob maçlar" "https://www.fotmob.com/api/data/matches?date=$D&timezone=Europe%2FIstanbul"
+          ID=$(python3 -c "import json;d=json.load(open('/tmp/body'));ms=[m for l in d.get('leagues',[]) for m in l.get('matches',[])];live=[m for m in ms if m.get('status',{}).get('started') and not m.get('status',{}).get('finished')];print((live or ms)[0]['id'])" 2>/dev/null || echo 0)
+          echo "örnek maç: $ID"
+          probe "FotMob maç detayı" "https://www.fotmob.com/api/data/matchDetails?matchId=$ID"
+          python3 - <<'PY' || true
+          import json
+          try:
+              d = json.load(open('/tmp/body'))
+              c = d.get('content', {})
+              print('xG/şut alanları:', bool((c.get('shotmap') or {}).get('shots')), 'momentum:', bool(c.get('momentum')),
+                    'istatistik:', bool(c.get('stats')))
+          except Exception as e:
+              print('JSON değil:', e)
+          PY
+          probe "Maçkolik livedata" "https://vd.mackolik.com/livedata?group=0"
+          probe "Maçkolik livedata tarih" "https://vd.mackolik.com/livedata?date=$DTR"
+          probe "Sofascore canlı" "https://api.sofascore.com/api/v1/sport/football/events/live"
+          probe "Sofascore www" "https://www.sofascore.com/api/v1/sport/football/events/live"
