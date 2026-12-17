@@ -19,7 +19,7 @@ from ..analysis.form import head_to_head, team_form
 from ..analysis.params import ModelParams
 from ..analysis.ratings import LinearRatings, PoissonRatings
 from ..analysis.teamstats import ProfileBuilder
-from ..coupons import engine
+from ..coupons import engine, recommend
 from ..coupons.generator import Coupon, generate
 from ..coupons.strategies import STRATEGY_BY_KEY
 from ..coupons.systems import SystemCoupon, build_systems
@@ -105,6 +105,8 @@ def run_day(inp: DayInput, params: ModelParams | None = None, now: datetime | No
             pa = pb.profile(akey(a.fixture), a.fixture.away, False)
             if ph and pa:
                 a.profiles = {"home": ph.model_dump(), "away": pa.model_dump()}
+                a.recommendations = recommend.recommendations(a)
+                a.insights = recommend.insights(a)
     t2 = time.perf_counter()
     football, singles = engine.build(analyses, inp.day, p.coupon, now=now, version=p.version)
     basket = generate(analyses, inp.day, p.coupon, strategies=[STRATEGY_BY_KEY["basketbol"]], now=now,

@@ -147,6 +147,8 @@ def summary(a: MatchAnalysis) -> dict:
         "p_over25": get.get(("OU", "Üst", 2.5)), "p_btts": get.get(("BTTS", "Var", None)),
         "best_edge": max(edges) if edges else None,
         "is_derby": any(f.name == "Derbi" for f in a.factors),
+        "best_pick": ({k: a.recommendations[0][k] for k in ("label", "odds", "odds_estimated", "strength", "family", "market")}
+                      if a.recommendations else None),
     }
 
 

@@ -27,9 +27,21 @@ export function MatchRow({ m }: { m: MatchSummary }) {
           {m.sport === "basketball" ? "🏀 " : ""}
           {m.competition}
         </p>
+        {m.best_pick && (
+          <p className="mt-0.5 truncate text-xs sm:hidden">
+            <span className="font-bold text-primary">Öneri: </span>
+            {m.best_pick.label} <span className="font-bold tabular">{m.best_pick.odds.toFixed(2)}</span>
+          </p>
+        )}
       </div>
       <div className="hidden sm:block">
-        {hasProbs ? (
+        {m.best_pick ? (
+          <div className="truncate rounded-lg bg-primary/10 px-2.5 py-1.5 text-xs">
+            <span className="font-bold text-primary">Öneri: </span>
+            <span className="font-semibold">{m.best_pick.label}</span>
+            <span className="ml-1 font-bold tabular">{m.best_pick.odds.toFixed(2)}</span>
+          </div>
+        ) : hasProbs ? (
           <div className="space-y-1">
             <div className="flex justify-between text-[11px] tabular text-muted-foreground">
               <span>1 {pct(m.p_home)}</span>

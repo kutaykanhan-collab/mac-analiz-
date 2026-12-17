@@ -212,13 +212,14 @@ def build(analyses: list[MatchAnalysis], day: date, params: CouponParams | None 
             out.append(_make(st, group, day, key, name, risk, kind, p, version))
 
     # Güvenli ×2: 2 seçim, farklı maçlar
-    safe_pool = [x for x in pk if x.strength >= 4 and x.p >= 0.68 and x.odds >= 1.18]
+    # Oran tabanları: 1.10-1.20 gibi oranlar önerilmez; kuponun oynamaya değer bir toplam oranı olmalı.
+    safe_pool = [x for x in pk if x.strength >= 4 and x.p >= 0.62 and x.odds >= 1.30]
     for i in range(2):
-        add(_search(st, safe_pool, 2, 1.35, 2.6, 1, 1, False, 30), "guvenli", f"Güvenli {i + 1}", "low")
+        add(_search(st, safe_pool, 2, 1.75, 3.0, 1, 1, False, 30), "guvenli", f"Güvenli {i + 1}", "low")
     # Dengeli ×2: 3 seçim, ≥2 market türü, korner/kart/KG/şut'tan en az biri (varsa)
-    mid_pool = [x for x in pk if x.strength >= 3 and x.p >= 0.5 and x.odds >= 1.3]
+    mid_pool = [x for x in pk if x.strength >= 3 and x.p >= 0.5 and x.odds >= 1.40]
     for i in range(2):
-        g = _search(st, mid_pool, 3, 2.2, 6.5, 2, 2, True, 34) or _search(st, mid_pool, 3, 2.2, 6.5, 2, 2, False, 34)
+        g = _search(st, mid_pool, 3, 3.0, 8.0, 2, 2, True, 34) or _search(st, mid_pool, 3, 3.0, 8.0, 2, 2, False, 34)
         add(g, "dengeli", f"Dengeli {i + 1}", "medium")
     # Yüksek getiri ×1: 4 seçim, ≥3 market türü
     hi_pool = [x for x in pk if x.strength >= 3 and x.p >= 0.42 and x.odds >= 1.45]
@@ -228,7 +229,7 @@ def build(analyses: list[MatchAnalysis], day: date, params: CouponParams | None 
     # Maç kombisi ×2: aynı maçtan 2-3 seçim
     by_fx: dict[str, list[Pick]] = defaultdict(list)
     for x in pk:
-        if x.strength >= 3 and x.p >= 0.5:
+        if x.strength >= 3 and x.p >= 0.5 and x.odds >= 1.30:
             by_fx[x.fixture_id].append(x)
     combos: list[tuple[float, list[Pick]]] = []
     for fid, lst in by_fx.items():
@@ -243,7 +244,7 @@ def build(analyses: list[MatchAnalysis], day: date, params: CouponParams | None 
                     continue  # ikili kombide en az bir korner/kart/KG olsun (MS + Üst zaten hazır market)
                 pj = joint_probability(st.by_id[fid], g)
                 tot = math.prod(x.odds for x in g)
-                if pj < 0.25 or tot < 2.0:
+                if pj < 0.25 or tot < 2.5:
                     continue
                 combos.append((_score(g, pj) + (0.5 if k == 3 else 0), g))
     combos.sort(key=lambda t: -t[0])
@@ -264,7 +265,7 @@ def build(analyses: list[MatchAnalysis], day: date, params: CouponParams | None 
     singles: list[Coupon] = []
     taken: set[str] = set()
     for x in sorted(pk, key=lambda x: (x.strength, x.p), reverse=True):
-        if x.strength < 4 or x.p < 0.65 or x.fixture_id in taken or x.odds < 1.2:
+        if x.strength < 4 or x.p < 0.58 or x.fixture_id in taken or x.odds < 1.45:
             continue
         taken.add(x.fixture_id)
         singles.append(_make(st, [x], day, "tekli", "Tekli öneri", "low", "tekli", p, version))

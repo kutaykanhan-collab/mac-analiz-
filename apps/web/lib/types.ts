@@ -34,6 +34,7 @@ export interface MatchSummary {
   p_btts: number | null;
   best_edge: number | null;
   is_derby: boolean;
+  best_pick?: { label: string; odds: number; odds_estimated: boolean; strength: number; family: string; market: string } | null;
 }
 
 export interface MarketPrediction {
@@ -103,6 +104,8 @@ export interface Analysis {
   form: { home: TeamForm | null; away: TeamForm | null } | null;
   h2h: { date: string; home: string; away: string; score: string; competition: string }[];
   profiles?: Record<string, unknown> | null;
+  recommendations?: Recommendation[];
+  insights?: string[];
   notes: string[];
   fixture: { home: string; away: string; sport: Sport; competition_name: string | null };
 }
@@ -277,4 +280,19 @@ export interface DayData {
   matches: MatchSummary[];
   coupons: CouponOut[];
   systems?: SystemCouponOut[];
+}
+
+export interface Recommendation {
+  label: string;
+  market: string;
+  selection: string;
+  line: number | null;
+  family: string;
+  odds: number;
+  odds_estimated: boolean;
+  p: number;
+  fair_odds: number;
+  strength: number;
+  reasons: string[];
+  against: string[];
 }
