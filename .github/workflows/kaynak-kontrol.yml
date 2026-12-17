@@ -8,31 +8,68 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Kaynakları sına
+        shell: bash
         run: |
+          set +e
           UA="Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1"
           ORIGIN="https://kutaykanhan-collab.github.io"
-          D=$(TZ=Europe/Istanbul date +%Y%m%d); DTR=$(TZ=Europe/Istanbul date +%d/%m/%Y)
+          D=$(TZ=Europe/Istanbul date +%Y%m%d)
           probe() {
-            echo "=== $1"
-            curl -s -o /tmp/body -D /tmp/h -m 25 -A "$UA" -H "Origin: $ORIGIN" -H "Accept: application/json" "$2" || true
-            grep -iE "^HTTP|access-control-allow-origin|content-type|cache-control|server:" /tmp/h | tr -d '\r'
-            echo "boyut: $(wc -c < /tmp/body)  baş: $(head -c 160 /tmp/body | tr -d '\n')"
+            echo; echo "=== $1"; echo "URL: $2"
+            curl -s -o /tmp/body -D /tmp/h -m 25 -A "$UA" -H "Origin: $ORIGIN" -H "Accept: application/json, text/plain, */*" $3 "$2"
+            grep -iE "^HTTP|access-control-allow-origin|content-type|server:" /tmp/h | tr -d '\r'
+            echo "boyut: $(wc -c < /tmp/body)"; head -c 400 /tmp/body | tr -d '\n'; echo
           }
-          probe "FotMob maçlar" "https://www.fotmob.com/api/data/matches?date=$D&timezone=Europe%2FIstanbul"
-          ID=$(python3 -c "import json;d=json.load(open('/tmp/body'));ms=[m for l in d.get('leagues',[]) for m in l.get('matches',[])];live=[m for m in ms if m.get('status',{}).get('started') and not m.get('status',{}).get('finished')];print((live or ms)[0]['id'])" 2>/dev/null || echo 0)
-          echo "örnek maç: $ID"
-          probe "FotMob maç detayı" "https://www.fotmob.com/api/data/matchDetails?matchId=$ID"
-          python3 - <<'PY' || true
-          import json
-          try:
-              d = json.load(open('/tmp/body'))
-              c = d.get('content', {})
-              print('xG/şut alanları:', bool((c.get('shotmap') or {}).get('shots')), 'momentum:', bool(c.get('momentum')),
-                    'istatistik:', bool(c.get('stats')))
-          except Exception as e:
-              print('JSON değil:', e)
-          PY
           probe "Maçkolik livedata" "https://vd.mackolik.com/livedata?group=0"
-          probe "Maçkolik livedata tarih" "https://vd.mackolik.com/livedata?date=$DTR"
+          cp /tmp/body /tmp/live.json
+          python3 - <<'PY'
+          import json
+          d = json.load(open('/tmp/live.json'))
+          print('anahtarlar:', list(d.keys()))
+          for k, v in d.items():
+              if isinstance(v, list) and v:
+                  print(k, 'satır:', len(v), 'örnek:', json.dumps(v[0], ensure_ascii=False)[:500])
+          live = [m for m in d.get('m', []) if isinstance(m, list) and len(m) > 23 and m[23] == 1 and m[5] not in (0, 4, 5, 8, 9)]
+          print('canlı futbol:', len(live))
+          for m in live[:3]:
+              print(json.dumps(m, ensure_ascii=False)[:700])
+          open('/tmp/mid', 'w').write(str(live[0][0]) if live else '0')
+          PY
+          MID=$(cat /tmp/mid); echo "maç: $MID"
+          probe "Maçkolik MatchData dtl" "https://arsiv.mackolik.com/Match/MatchData.aspx?t=dtl&id=$MID&s=0"
+          probe "Maçkolik MatchData stat" "https://arsiv.mackolik.com/Match/MatchData.aspx?t=stat&id=$MID"
+          probe "Maçkolik Mac sayfası" "https://arsiv.mackolik.com/Mac/$MID/"
+          probe "ESPN skor tablosu" "https://site.api.espn.com/apis/site/v2/sports/soccer/all/scoreboard?dates=$D"
+          cp /tmp/body /tmp/espn.json
+          EID=$(python3 -c "import json;e=json.load(open('/tmp/espn.json')).get('events',[]);live=[x for x in e if x['status']['type']['state']=='in'];x=(live or e or [{}])[0];print(x.get('id',''), (x.get('competitions') or [{}])[0].get('league',{}) if 0 else x.get('uid','').split('~')[1] if '~' in x.get('uid','') else '')" 2>/dev/null)
+          echo "espn: $EID"
+          python3 - <<'PY'
+          import json
+          e = json.load(open('/tmp/espn.json')).get('events', [])
+          print('ESPN maç:', len(e), 'canlı:', sum(1 for x in e if x['status']['type']['state'] == 'in'))
+          leagues = {}
+          for x in e:
+              lg = x.get('season', {}).get('slug') or x['uid']
+              leagues[x['uid'].split('~')[1]] = leagues.get(x['uid'].split('~')[1], 0) + 1
+          print('lig sayısı:', len(leagues))
+          live = [x for x in e if x['status']['type']['state'] == 'in'] or e
+          if live:
+              c = live[0]['competitions'][0]
+              print(live[0]['name'], live[0]['status']['displayClock'])
+              for t in c['competitors']:
+                  print(t['homeAway'], [(s.get('name'), s.get('displayValue')) for s in t.get('statistics', [])][:12])
+              open('/tmp/eid', 'w').write(live[0]['id'])
+          PY
+          EID=$(cat /tmp/eid 2>/dev/null)
+          probe "ESPN maç özeti" "https://site.api.espn.com/apis/site/v2/sports/soccer/all/summary?event=$EID"
+          python3 -c "
+          import json
+          d=json.load(open('/tmp/body'))
+          print('anahtarlar:', list(d.keys()))
+          for t in d.get('boxscore',{}).get('teams',[]):
+              print(t['team']['displayName'], [(s['name'], s['displayValue']) for s in t.get('statistics',[])])
+          print('olay:', len(d.get('keyEvents',[])), 'yorum:', len(d.get('commentary',[])))
+          " 
           probe "Sofascore canlı" "https://api.sofascore.com/api/v1/sport/football/events/live"
-          probe "Sofascore www" "https://www.sofascore.com/api/v1/sport/football/events/live"
+          probe "Sofascore canlı (X-Requested-With)" "https://api.sofascore.com/api/v1/sport/football/events/live" "-H X-Requested-With:XMLHttpRequest"
+          probe "FotMob maçlar" "https://www.fotmob.com/api/data/matches?date=$D"
