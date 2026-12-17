@@ -5,7 +5,10 @@ Her 35 dakikada bir tur: araştır → ekle → test → pushla.
 | # | Konu | Durum |
 |---|------|-------|
 | 1 | Kasa planları: rolling (zincir) + piramit (kârın bir kısmını kasaya ayırma), canlı zincir takibi, hesaplayıcı | ✅ 02:30 |
-| 2 | Pozitif ilerleme sistemleri (Paroli, 1-3-2-6) ve Kelly kıyası; kasa simülatörü (Monte Carlo) | |
+| 2 | Kasa yönetimi araştırması I: Kelly (tam/kesirli), eşzamanlı Kelly (aynı gün birden çok bahis), sabit yüzde, sabit birim; iflas riski ve düşüş (drawdown) matematiği; Monte Carlo kasa simülatörü | |
+| 2b | Kasa yönetimi araştırması II: Martingale, Fibonacci, D'Alembert, Labouchere, Oscar's Grind, Paroli, 1-3-2-6 — kesin/simülasyonla iflas riski, beklenen düşüş, "neden çalışmaz / ne zaman işe yarar" | |
+| 2c | Kombine sistemler: Trixie, Patent, Yankee, Lucky 15/31/63, Heinz, Dutching; mevcut sistem 2-3-4 ile birlikte | |
+| 2d | Kişisel kasa: kullanıcı kasasını girer → günün kuponlarına önerilen stake (kesirli Kelly + üst sınır), stop-loss / kâr al kuralları, günlük risk bütçesi | |
 | 3 | Oran hareketi: günlük çalıştırmalar arasında düşen/yükselen oranlar (dropping odds) | |
 | 4 | Kapanış oranı değeri (CLV) takibi: önerilen oran vs maç öncesi son oran | |
 | 5 | Kalibrasyon ve güvenilirlik grafiği performans sayfasında, market bazında isabet | |
