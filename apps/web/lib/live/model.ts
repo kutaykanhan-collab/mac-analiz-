@@ -150,6 +150,11 @@ export function outputs(r: Rates, gh: number, ga: number): LiveOutputs {
 
 /** Maç öncesi oranlardan (1X2 ve 2.5 Alt/Üst) yaklaşık gol beklentisi: bağımsız Poisson ile ikili arama. */
 export function priorFromOdds(o1: number, ox: number, o2: number, under?: number, overOdd?: number): [number, number] | null {
+  // iddaa aşırı favoride 1.00 gösterir; diğer iki oran yüksekse 1.01 sayılır (sunucu tarafındaki kuralla aynı)
+  if (o1 === 1 && ox >= 5 && o2 >= 5) o1 = 1.01;
+  if (o2 === 1 && ox >= 5 && o1 >= 5) o2 = 1.01;
+  if (under === 1 && overOdd && overOdd >= 3) under = 1.01;
+  if (overOdd === 1 && under && under >= 3) overOdd = 1.01;
   if (!(o1 > 1 && ox > 1 && o2 > 1)) return null;
   const s = 1 / o1 + 1 / ox + 1 / o2;
   const sup = (1 / o1 - 1 / o2) / s;
