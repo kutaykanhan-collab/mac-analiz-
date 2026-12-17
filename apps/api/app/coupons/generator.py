@@ -29,7 +29,8 @@ DEFAULT_MARGIN = 0.08
 MARKET_LABEL = {
     "1X2": "Maç Sonucu", "DC": "Çifte Şans", "OU": "Alt/Üst", "BTTS": "Karşılıklı Gol", "DNB": "Beraberlikte İade",
     "HT_OU": "İY Alt/Üst", "ML": "Maç Sonucu", "SPREAD": "Handikap", "TOTAL": "Toplam Sayı",
-    "CORNERS_OU": "Korner Alt/Üst", "CARDS_OU": "Kart Alt/Üst", "SHOTS_OU": "Şut Alt/Üst", "SOT_OU": "İsabetli Şut Alt/Üst",
+    "CORNERS_OU": "Korner Alt/Üst", "EH": "Handikap", "CARDS_OU": "Kart Alt/Üst", "SHOTS_OU": "Şut Alt/Üst",
+    "SOT_OU": "İsabetli Şut Alt/Üst",
 }
 
 
@@ -51,6 +52,9 @@ class Leg(BaseModel):
     p_market: float | None = None
     edge: float
     data_quality: str
+    strength: int | None = None        # 1-5 güç göstergesi (form + istatistik)
+    family: str | None = None          # result, goals, btts, corners, cards, shots, first_half, handicap
+    reasons: list[str] = Field(default_factory=list)
 
     @property
     def lift(self) -> float | None:
@@ -63,6 +67,9 @@ class Leg(BaseModel):
             sel = {"1": f"{self.home} kazanır", "X": "Beraberlik", "2": f"{self.away} kazanır"}[sel]
         elif self.market == "DC":
             sel = {"1X": f"{self.home} kaybetmez", "X2": f"{self.away} kaybetmez", "12": "Beraberlik olmaz"}[sel]
+        elif self.market == "EH":
+            side = self.home if sel == "1" else self.away if sel == "2" else "Beraberlik"
+            sel = f"{side} {self.line:+g}" if sel != "X" else f"Handikaplı beraberlik ({self.line:+g})"
         elif self.market == "SPREAD":
             side = self.home if sel == "1" else self.away
             ln = self.line if sel == "1" else -(self.line or 0)
@@ -85,6 +92,9 @@ class Coupon(BaseModel):
     odds_estimated: bool
     rationale: list[str] = Field(default_factory=list)
     model_version: str = ""
+    kind: str = "normal"               # normal | mac_kombi | tekli
+    strength: float | None = None      # ayakların ortalama güç göstergesi
+    same_match: bool = False           # aynı maçtan birden fazla seçim içeriyor
 
 
 def _match_margin(a: MatchAnalysis) -> float:

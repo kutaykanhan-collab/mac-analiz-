@@ -1,37 +1,29 @@
 "use client";
 
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import Loading from "@/app/loading";
 import { CouponCard } from "@/components/coupon-card";
-import { FilterBar } from "@/components/filter-bar";
 import { MatchRow } from "@/components/match-row";
 import { PageShell } from "@/components/page-shell";
+import { Strength } from "@/components/strength";
 import { SystemCard } from "@/components/system-card";
 import { UpdatedAt } from "@/components/updated-at";
 import { Alert } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { loadDay, useDefaultDay, useLoad } from "@/lib/data";
+import { familyOf } from "@/lib/coupon-ui";
+import { loadDay, matchHref, useDefaultDay, useLoad } from "@/lib/data";
 import type { CouponOut, MatchSummary } from "@/lib/types";
-import { dayLabel } from "@/lib/utils";
+import { cn, dayLabel, odds, pct, shiftDay, time } from "@/lib/utils";
 
-const COUPON_FILTERS = [
-  { key: "risk", label: "Risk", options: [{ value: "low", label: "Düşük" }, { value: "medium", label: "Orta" }, { value: "high", label: "Yüksek" }] },
-  { key: "sport", label: "Spor", options: [{ value: "football", label: "Futbol" }, { value: "basketball", label: "Basketbol" }] },
-  {
-    key: "market",
-    label: "Market",
-    options: [
-      { value: "1X2", label: "Maç sonucu" },
-      { value: "OU", label: "Alt/Üst" },
-      { value: "BTTS", label: "Karşılıklı gol" },
-      { value: "CORNERS_OU", label: "Korner" },
-      { value: "CARDS_OU", label: "Kart" },
-      { value: "ML", label: "Basketbol sonuç" },
-    ],
-  },
+const TABS: { key: string; label: string; test: (c: CouponOut) => boolean }[] = [
+  { key: "", label: "Tümü", test: (c) => c.kind !== "tekli" },
+  { key: "guvenli", label: "Güvenli", test: (c) => c.strategy === "guvenli" },
+  { key: "dengeli", label: "Dengeli", test: (c) => c.strategy === "dengeli" },
+  { key: "yuksek", label: "Yüksek getiri", test: (c) => c.strategy === "yuksek" },
+  { key: "kombi", label: "Maç kombisi", test: (c) => c.kind === "mac_kombi" },
+  { key: "basketbol", label: "Basketbol", test: (c) => c.strategy === "basketbol" },
 ];
 
 /** Öne çıkan maçlar: derbiler, veri kalitesi yüksek ve value'su olan maçlar. */
@@ -44,103 +36,170 @@ function featured(ms: MatchSummary[]) {
     .slice(0, 8);
 }
 
-function filterCoupons(cs: CouponOut[], sp: URLSearchParams) {
-  const risk = sp.get("risk");
-  const sport = sp.get("sport");
-  const market = sp.get("market");
-  return cs.filter(
-    (c) =>
-      (!risk || c.risk === risk) &&
-      (!sport || c.legs.every((l) => l.sport === sport)) &&
-      (!market || c.legs.some((l) => l.market === market)),
-  );
-}
-
 function Home() {
   const sp = useSearchParams();
+  const router = useRouter();
+  const path = usePathname();
   const defDay = useDefaultDay();
   const day = sp.get("day") ?? defDay;
+  const tab = sp.get("tur") ?? "";
   const res = useLoad(() => (day ? loadDay(day) : Promise.resolve(null)), [day]);
-  if (!day || res.loading) return <Loading />;
 
+  const go = (key: string, value: string | null) => {
+    const p = new URLSearchParams(sp.toString());
+    if (value) p.set(key, value);
+    else p.delete(key);
+    router.push(`${path}?${p.toString()}`, { scroll: false });
+  };
+
+  if (!day || res.loading) return <Loading />;
   const data = res.data;
-  const coupons = filterCoupons(data?.coupons ?? [], sp);
-  const allNegative = coupons.length > 0 && coupons.every((c) => c.expected_value <= 0);
+  const all = data?.coupons ?? [];
+  const current = TABS.find((t) => t.key === tab) ?? TABS[0]!;
+  const coupons = all.filter(current.test);
+  const singles = all.filter((c) => c.kind === "tekli");
   const top = featured(data?.matches ?? []);
 
   return (
-    <div className="space-y-8">
-      <section className="space-y-4">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-10">
+      <section className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h1 className="text-2xl font-bold tracking-tight">Günün kuponları</h1>
-            <p className="text-sm text-muted-foreground">
+            <h1 className="text-[28px] font-extrabold leading-tight tracking-tight sm:text-[32px]">Günün kuponları</h1>
+            <p className="mt-1 text-[15px] text-muted-foreground">
               {dayLabel(day)}
-              {data?.matches.length ? ` · ${data.matches.length} maç analiz edildi` : ""}
+              {data?.matches.length ? `, ${data.matches.length} maç incelendi` : ""}
             </p>
             <UpdatedAt />
           </div>
-          <FilterBar filters={COUPON_FILTERS} defaultDay={day} />
+          <div className="flex items-center gap-1 rounded-full border bg-card p-1 shadow-soft">
+            <button className="rounded-full p-2 hover:bg-muted" onClick={() => go("day", shiftDay(day, -1))} aria-label="Önceki gün">
+              <ChevronLeft className="h-4 w-4" />
+            </button>
+            <span className="px-1 text-sm font-medium">{dayLabel(day).split(" ").slice(0, 2).join(" ")}</span>
+            <button className="rounded-full p-2 hover:bg-muted" onClick={() => go("day", shiftDay(day, 1))} aria-label="Sonraki gün">
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
         </div>
+
+        <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" aria-label="Kupon türü">
+          {TABS.map((t) => {
+            const n = all.filter(t.test).length;
+            if (t.key && n === 0) return null;
+            const active = t.key === current.key;
+            return (
+              <button
+                key={t.key || "all"}
+                onClick={() => go("tur", t.key || null)}
+                aria-pressed={active}
+                className={cn(
+                  "shrink-0 rounded-full border px-4 py-2 text-sm font-semibold transition-colors",
+                  active ? "border-foreground bg-foreground text-background" : "bg-card text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {t.label}
+                <span className={cn("ml-1.5 tabular", active ? "opacity-70" : "opacity-60")}>{n}</span>
+              </button>
+            );
+          })}
+        </nav>
 
         {res.error && (
           <Alert tone="error" title="Veri alınamadı">
             {res.error}
           </Alert>
         )}
-        {allNegative && (
-          <Alert tone="warn" title="Bugün model value görmüyor">
-            Bütün kuponlarda beklenen değer negatif: iddaa marjı, modelin piyasadan ayrıştığı farktan büyük. Kuponlar en iyi
-            olasılık/oran dengesini gösterir ama uzun vadede kâr beklenmez.
-          </Alert>
-        )}
         {!res.error && coupons.length === 0 && (
-          <Alert title="Bu gün için kupon yok">Kuponlar her sabah üretilir. Filtreleri temizlemeyi ya da başka bir günü deneyin.</Alert>
+          <Alert title="Bu gün için kupon yok">Kuponlar her sabah 09:17&apos;de üretilir. Başka bir günü ya da türü seç.</Alert>
         )}
 
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
           {coupons.map((c) => (
             <CouponCard key={c.id} c={c} />
           ))}
         </div>
+        {coupons.length > 0 && coupons.every((c) => c.expected_value <= 0) && (
+          <p className="max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
+            Bugünkü kuponların hiçbirinde iddaa marjını aşan bir avantaj yok; seçimler form ve istatistik desteği en güçlü olanlar. Uzun
+            vadede kâr beklenmez, yalnızca eğlence bütçesiyle oyna.
+          </p>
+        )}
       </section>
 
-      {(data?.systems?.length ?? 0) > 0 && (
-        <section className="space-y-3">
+      {singles.length > 0 && (
+        <section className="space-y-4">
           <div>
-            <h2 className="text-xl font-bold tracking-tight">Sistem kuponları</h2>
-            <p className="text-sm text-muted-foreground">
-              20, 30 ve 40 oranlı 4 maçlık kuponlar, sistem 2-3-4 ile oynanır: bir maç yatsa da bazı kolonlar kazanabilir.
+            <h2 className="text-xl font-extrabold tracking-tight">Alternatif tekli öneriler</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Kupon dışında tek başına en güçlü görünen seçimler.</p>
+          </div>
+          <ul className="grid gap-3 md:grid-cols-2">
+            {singles.map((c) => (
+              <SingleRow key={c.id} c={c} />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {(data?.systems?.length ?? 0) > 0 && (
+        <section className="space-y-4">
+          <div>
+            <h2 className="text-xl font-extrabold tracking-tight">Sistem kuponları</h2>
+            <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+              4 maç, sistem 2-3-4: bir maç yatsa da bazı kolonlar kazanabilir. Sistem kaybı azaltmaz, dağıtır.
             </p>
           </div>
-          <Alert tone="warn" title="Sistem, kaybı azaltmaz; dağıtır">
-            Sistem her kolonun beklenen değerini değiştirmez. iddaa marjı (~%23) her kolonda birikir, bu yüzden beklenen dönüş
-            yatırımın altında kalır. Yalnızca eğlence bütçesiyle oyna.
-          </Alert>
-          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {data?.systems?.map((s) => <SystemCard key={s.id} s={s} />)}
           </div>
         </section>
       )}
 
       {top.length > 0 && (
-        <section>
-          <Card>
-            <CardHeader className="flex-row items-center justify-between">
-              <CardTitle>Öne çıkan maçlar</CardTitle>
-              <Button asChild variant="outline" size="sm">
-                <Link href={`/matches?day=${day}`}>Tüm maçlar</Link>
-              </Button>
-            </CardHeader>
-            <CardContent className="divide-y p-2">
-              {top.map((m) => (
-                <MatchRow key={m.id} m={m} />
-              ))}
-            </CardContent>
-          </Card>
+        <section className="space-y-4">
+          <div className="flex items-end justify-between gap-3">
+            <h2 className="text-xl font-extrabold tracking-tight">Öne çıkan maçlar</h2>
+            <Link href={`/matches?day=${day}`} className="text-sm font-semibold text-primary hover:underline">
+              Bütün maçlar
+            </Link>
+          </div>
+          <div className="divide-y rounded-xl border border-border/70 bg-card p-2 shadow-soft">
+            {top.map((m) => (
+              <MatchRow key={m.id} m={m} />
+            ))}
+          </div>
         </section>
       )}
     </div>
+  );
+}
+
+function SingleRow({ c }: { c: CouponOut }) {
+  const l = c.legs[0];
+  if (!l) return null;
+  const fam = familyOf(l.market, l.family);
+  const Icon = fam.icon;
+  return (
+    <li className="flex items-center gap-3 rounded-xl border border-border/70 bg-card p-3.5 shadow-soft">
+      <span className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-lg", fam.tint)}>
+        <Icon className="h-5 w-5" aria-hidden />
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link href={matchHref(l.match_id)} className="block truncate text-[13px] text-muted-foreground hover:underline">
+          {time(l.kickoff)} {l.home} – {l.away}
+        </Link>
+        <p className="truncate text-[15px] font-semibold">{l.label}</p>
+        {l.reasons?.[0] && <p className="truncate text-xs text-muted-foreground">{l.reasons[0]}</p>}
+      </div>
+      <div className="shrink-0 text-right">
+        <p className={cn("text-lg font-extrabold tabular", l.odds_estimated && "text-mid")}>
+          {odds(l.odds)}
+          {l.odds_estimated && <sup className="text-[10px]">≈</sup>}
+        </p>
+        <p className="text-xs text-muted-foreground tabular">{pct(l.p)}</p>
+        <Strength value={l.strength} showLabel={false} className="mt-1" />
+      </div>
+    </li>
   );
 }
 

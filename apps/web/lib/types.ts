@@ -102,6 +102,7 @@ export interface Analysis {
   factors: Factor[];
   form: { home: TeamForm | null; away: TeamForm | null } | null;
   h2h: { date: string; home: string; away: string; score: string; competition: string }[];
+  profiles?: Record<string, unknown> | null;
   notes: string[];
   fixture: { home: string; away: string; sport: Sport; competition_name: string | null };
 }
@@ -137,6 +138,9 @@ export interface LegOut {
   odds_estimated: boolean;
   p: number;
   outcome: LegOutcome;
+  strength?: number | null;
+  family?: string | null;
+  reasons?: string[];
 }
 
 export interface CouponOut {
@@ -155,6 +159,9 @@ export interface CouponOut {
   settled_odds: number | null;
   source: "auto" | "manual";
   legs: LegOut[];
+  kind?: "normal" | "mac_kombi" | "tekli";
+  strength?: number | null;
+  same_match?: boolean;
 }
 
 export interface StrategyPerf {

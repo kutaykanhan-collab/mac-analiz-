@@ -2,56 +2,104 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+  Tasarım dili: "kupon fişi". Ferah, serin kâğıt zemin; kuponlar iddaa fişi gibi
+  delikli ayraçla bölünen beyaz kartlar. Risk rengi kartın sol şeridinde.
+  Açık tema varsayılan; koyu tema yumuşak lacivert (siyah değil).
+*/
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
+    --background: 212 38% 95%;      /* #EEF3F8 */
+    --background-2: 210 45% 98%;    /* gradyanın açık ucu */
+    --foreground: 215 42% 16%;      /* #18263A mürekkep */
     --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --primary: 152 60% 36%;
+    --card-foreground: 215 42% 16%;
+    --primary: 221 83% 55%;         /* #2F6FEB mavi */
     --primary-foreground: 0 0% 100%;
-    --secondary: 210 40% 96%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 42%;
-    --accent: 210 40% 94%;
-    --accent-foreground: 222 47% 11%;
-    --destructive: 0 72% 51%;
+    --secondary: 213 40% 93%;
+    --secondary-foreground: 215 42% 16%;
+    --muted: 213 38% 94%;
+    --muted-foreground: 214 17% 43%; /* #5A6B80 */
+    --accent: 213 50% 92%;
+    --accent-foreground: 215 42% 16%;
+    --destructive: 337 61% 48%;
     --destructive-foreground: 0 0% 100%;
-    --border: 214 32% 89%;
-    --input: 214 32% 89%;
-    --ring: 152 60% 36%;
-    --win: 152 60% 40%;
-    --loss: 0 72% 55%;
-    --warn: 38 92% 50%;
-    --radius: 0.75rem;
+    --border: 214 32% 87%;
+    --input: 214 32% 85%;
+    --ring: 221 83% 55%;
+    --win: 146 80% 35%;             /* güvenli yeşil #12A150 */
+    --loss: 337 61% 48%;            /* #C42F6E */
+    --warn: 31 87% 53%;             /* turuncu #EE8A1E */
+    --safe: 146 80% 35%;
+    --mid: 31 87% 53%;
+    --high: 337 61% 48%;
+    --cyan: 189 89% 40%;            /* #0BA5C0 */
+    --shadow: 215 40% 30%;
+    --radius: 1rem;
   }
   .dark {
-    --background: 222 30% 7%;
-    --foreground: 210 30% 96%;
-    --card: 222 28% 10%;
-    --card-foreground: 210 30% 96%;
-    --primary: 152 62% 45%;
-    --primary-foreground: 222 30% 7%;
-    --secondary: 222 22% 16%;
-    --secondary-foreground: 210 30% 96%;
-    --muted: 222 22% 14%;
-    --muted-foreground: 215 18% 65%;
-    --accent: 222 22% 18%;
-    --accent-foreground: 210 30% 96%;
-    --destructive: 0 65% 50%;
+    --background: 216 32% 15%;      /* #1A2433 yumuşak lacivert */
+    --background-2: 215 33% 18%;
+    --foreground: 213 45% 94%;
+    --card: 215 30% 20%;            /* #233044 */
+    --card-foreground: 213 45% 94%;
+    --primary: 219 90% 66%;
+    --primary-foreground: 216 32% 12%;
+    --secondary: 215 26% 25%;
+    --secondary-foreground: 213 45% 94%;
+    --muted: 215 26% 23%;
+    --muted-foreground: 213 18% 68%;
+    --accent: 215 26% 27%;
+    --accent-foreground: 213 45% 94%;
+    --destructive: 337 70% 60%;
     --destructive-foreground: 0 0% 100%;
-    --border: 222 20% 18%;
-    --input: 222 20% 20%;
-    --ring: 152 62% 45%;
-    --win: 152 62% 45%;
-    --loss: 0 70% 60%;
-    --warn: 38 92% 55%;
+    --border: 215 22% 29%;
+    --input: 215 22% 32%;
+    --ring: 219 90% 66%;
+    --win: 146 60% 50%;
+    --loss: 337 72% 64%;
+    --warn: 31 92% 60%;
+    --safe: 146 60% 50%;
+    --mid: 31 92% 60%;
+    --high: 337 72% 64%;
+    --cyan: 189 75% 55%;
+    --shadow: 220 50% 5%;
   }
   * { @apply border-border; }
-  body { @apply bg-background text-foreground antialiased; font-feature-settings: "tnum" 1; }
+  html { -webkit-tap-highlight-color: transparent; }
+  body {
+    @apply text-foreground antialiased;
+    background: linear-gradient(180deg, hsl(var(--background-2)) 0%, hsl(var(--background)) 420px) fixed;
+    font-feature-settings: "tnum" 1, "cv11" 1;
+  }
+  :focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
 }
 
 @layer utilities {
   .tabular { font-variant-numeric: tabular-nums; }
+  .shadow-soft { box-shadow: 0 1px 2px hsl(var(--shadow) / 0.06), 0 8px 24px -12px hsl(var(--shadow) / 0.18); }
+  .shadow-lift { box-shadow: 0 2px 4px hsl(var(--shadow) / 0.08), 0 18px 40px -16px hsl(var(--shadow) / 0.28); }
+  /* Fişin delikli ayracı: iki yanda yarım daire çentik + kesikli çizgi */
+  .perforation {
+    position: relative;
+    height: 1px;
+    margin: 0 1.1rem;
+    background-image: linear-gradient(90deg, hsl(var(--border)) 55%, transparent 0);
+    background-size: 10px 1px;
+  }
+  .perforation::before, .perforation::after {
+    content: "";
+    position: absolute;
+    top: -9px;
+    width: 18px;
+    height: 18px;
+    border-radius: 9999px;
+    background: hsl(var(--background));
+    box-shadow: inset 0 0 0 1px hsl(var(--border));
+  }
+  .perforation::before { left: -1.1rem; transform: translateX(-50%); clip-path: inset(0 0 0 50%); }
+  .perforation::after { right: -1.1rem; transform: translateX(50%); clip-path: inset(0 50% 0 0); }
 }

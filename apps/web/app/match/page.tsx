@@ -10,6 +10,7 @@ import { DistributionChart } from "@/components/match/distribution-chart";
 import { FormPanel, H2H } from "@/components/match/form-panel";
 import { MarketTable } from "@/components/match/market-table";
 import { OddsHistory } from "@/components/match/odds-history";
+import { ProfilePanel } from "@/components/match/profile-panel";
 import { ScoreMatrix } from "@/components/match/score-matrix";
 import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
@@ -193,6 +194,18 @@ function MatchView() {
                 {a.distributions.map((x) => (
                   <DistributionChart key={x.stat} d={x} />
                 ))}
+              </CardContent>
+            </Card>
+          )}
+
+          {a.profiles && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Takım istatistikleri</CardTitle>
+                <CardDescription>Son maç ortalamaları; kupon gerekçeleri bu tablodan gelir</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ProfilePanel a={a} home={home} away={away} />
               </CardContent>
             </Card>
           )}

@@ -158,8 +158,9 @@ def coupon_dict(c, idx: int) -> dict:
                      "competition": l.competition_name or l.competition, "competition_key": l.competition,
                      "kickoff": l.kickoff.isoformat(), "market": l.market, "selection": l.selection, "line": l.line,
                      "label": l.label, "odds": l.odds, "odds_estimated": l.odds_estimated, "p": round(l.p, 4),
-                     "outcome": "pending"})
+                     "outcome": "pending", "strength": l.strength, "family": l.family, "reasons": l.reasons})
     return {"id": idx, "day": d["date"], "strategy": c.strategy, "name": c.name, "risk": c.risk,
+            "kind": c.kind, "strength": c.strength, "same_match": c.same_match,
             "total_odds": c.total_odds, "p_hit": c.p_hit, "expected_value": c.expected_value, "stake_pct": c.stake_pct,
             "odds_estimated": c.odds_estimated, "rationale": c.rationale, "status": "pending", "settled_odds": None,
             "source": "auto", "model_version": c.model_version, "legs": legs}

@@ -29,8 +29,10 @@ export function SiteHeader() {
     <>
       <header className="sticky top-0 z-40 border-b bg-background/85 backdrop-blur">
         <div className="container flex h-14 items-center gap-6">
-          <Link href="/" className="flex items-center gap-2 font-semibold">
-            <Activity className="h-5 w-5 text-primary" />
+          <Link href="/" className="flex items-center gap-2.5 text-[17px] font-extrabold tracking-tight">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground shadow-soft">
+              <Activity className="h-[18px] w-[18px]" />
+            </span>
             <span>Maç Analiz</span>
           </Link>
           <nav className="hidden flex-1 items-center gap-1 md:flex">
@@ -39,8 +41,8 @@ export function SiteHeader() {
                 key={n.href}
                 href={n.href}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground",
-                  active(path, n.href) && "bg-accent text-foreground",
+                  "rounded-full px-3.5 py-1.5 text-sm font-semibold text-muted-foreground transition-colors hover:text-foreground",
+                  active(path, n.href) && "bg-card text-foreground shadow-soft",
                 )}
               >
                 {n.label}
@@ -61,7 +63,7 @@ export function SiteHeader() {
             key={n.href}
             href={n.href}
             className={cn(
-              "flex flex-col items-center gap-0.5 py-2 text-[11px] text-muted-foreground",
+              "flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold text-muted-foreground",
               active(path, n.href) && "text-primary",
             )}
           >

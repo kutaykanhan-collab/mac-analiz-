@@ -142,6 +142,7 @@ class MatchAnalysis(BaseModel):
     factors: list[Factor] = Field(default_factory=list)
     form: dict | None = None
     h2h: list[dict] = Field(default_factory=list)
+    profiles: dict | None = None  # {"home": TeamProfile, "away": TeamProfile} (teamstats)
     notes: list[str] = Field(default_factory=list)
 
     def market(self, market: str, selection: str, line: float | None = None) -> MarketPrediction | None:

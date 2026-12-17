@@ -157,35 +157,37 @@ Her düzeltme analizde "etken" olarak gösterilir. Bütün katsayılar admin pan
 
 ## Kuponlar nasıl üretilir
 
-`coupons/generator.py`, `coupons/strategies.py`
+`coupons/picks.py`, `coupons/engine.py`
 
-1. Her maçtan aday seçimler çıkar (olasılık, oran, edge, modelin piyasadan farkı).
-2. Her strateji kendi filtresini uygular:
+1. **Takım profili** (`analysis/teamstats.py`): Her takımın son 10 maçı ayrı ayrı (genel, iç saha, deplasman) özetlenir:
+   - gol, 1.5/2.5/3.5 Üst ve KG Var oranları, ilk yarı golleri, galibiyet ve puan ortalaması
+   - korner, kart, şut, isabetli şut ve şut temelli xG/xGA (football-data liglerinde)
+2. **Form sinyalleri:** Her seçim için 3-5 somut sinyal bakılır. Örnek, 9.5 Korner Üst için:
+   - iki takımın korner ortalamalarının toplamı
+   - ev sahibinin iç saha maçlarındaki toplam korner
+   - deplasmanın dış saha maçlarındaki toplam korner
+   - üretilen ve yenen kornerden beklenen
+3. **Güç göstergesi (1-5):** Destekleyen sinyal sayısı (en çok 4), olasılık %68 üstündeyse +1, iki veya daha fazla sinyal karşı çıkıyorsa −1.
+4. **Kuponlar:** Sıralamada önce güç göstergesi, sonra olasılık gelir.
 
-   | Strateji | Ayak | Toplam oran | Ayak olasılığı |
-   |---|---|---|---|
-   | Güvenli | 2-3 | 1.6-2.8 | ≥ %66 |
-   | Dengeli | 3-4 | 3-7.5 | ≥ %45 |
-   | Yüksek getiri | 4-6 | 8-35 | ≥ %28 |
-   | Sadece futbol | 3 | 2.5-6 | ≥ %50 |
-   | Sadece basketbol | 2-3 | 1.8-6 | ≥ %60 |
-   | Karışık | 3-4 | 2.5-8 | ≥ %55 |
-   | Korner & kart | 2-3 | 2-6 | ≥ %58 |
+   | Tür | Sayı | Yapı |
+   |---|---|---|
+   | Güvenli | 2 | 2 seçim, farklı maçlar, her seçim güç ≥4 ve olasılık ≥%68 |
+   | Dengeli | 2 | 3 seçim, en az 2 farklı market türü (korner/kart/KG/şut'tan biri varsa zorunlu) |
+   | Yüksek getiri | 1 | 4 seçim, en az 3 farklı market türü |
+   | Maç kombisi | 2 | aynı maçtan 2-3 seçim (ör. MS 1 + 2.5 Üst + 8.5 Korner Üst) |
+   | Tekli öneri | ≤6 | kupon dışında tek başına güçlü seçimler |
+   | Basketbol | 1 | maç sonucu |
 
-3. **Beam search** en iyi kombinasyonu bulur. Kurallar:
-   - Aynı maçtan tek seçim alınır. Bu, ayaklar arası korelasyonu önler ve tutma olasılığının çarpımla hesaplanmasını geçerli kılar.
-   - Bir ligden en fazla 2 seçim alınır.
-4. Her kupon için şunlar hesaplanır:
-   - Toplam oran ve tahmini tutma olasılığı (bağımsızlık varsayımıyla)
-   - Beklenen değer
-   - **Çeyrek Kelly** stake: `f = (b·p − q) / b × 0.25`, kombinelerde banka %1.5 ile sınırlı
-   - Gerekçe
-5. Bültende oranı olmayan marketlerde (korner, kart, basketbol) **tahmini oran** gösterilir ve kupon işaretlenir. Bu oran, adil oranın maçtaki iddaa marjı kadar düşürülmüş hâlidir.
+5. **Aynı maçtan birden fazla seçim:**
+   - MS, Alt/Üst, KG ve handikap birbirine bağlıdır. Bunların ortak olasılığı skor matrisinden hesaplanır (ör. MS 1 ile 2.5 Üst birlikte daha olasıdır).
+   - Korner ve kart gol sonucundan bağımsız kabul edilir.
+   - iddaa aynı maçtan iki ayrı tahmini tek kupona almayabilir. "MS ve Alt/Üst", "MS ve KG" gibi hazır kombine marketler bunun yerini tutar.
+6. **Tahmini oranlar:** Bültende yalnızca 1X2 ve 2.5 Alt/Üst oranı var. Diğer marketlerde adil oran, maçtaki iddaa marjı kadar düşürülür ve "≈" ile gösterilir.
+7. **Kelly:** Çeyrek Kelly ile hesaplanır. Beklenen değer negatifse önerilen miktar 0'dır.
+8. **Sistem kuponları:** 20/30/40 oran, 4 maç, sistem 2-3-4 (`coupons/systems.py`).
 
-Kuponlar her sabah bir kez üretilir. Gün içindeki yenilemeler yalnızca analizleri günceller. Geceleri biten maçlarla kuponlar ve tahminler sonuçlandırılır. Performans sayfası şunları gösterir:
-- Strateji bazında tutma oranı ve sabit stake ROI
-- Gerçekleşen ile beklenen tutma oranının karşılaştırması
-- Olasılık kalibrasyonu (tahmin edilen ve gerçekleşen oran, Brier skoru)
+Kuponlar her sabah bir kez üretilir, gece sonuçlandırılır.
 
 ## Geri test sonuçları
 

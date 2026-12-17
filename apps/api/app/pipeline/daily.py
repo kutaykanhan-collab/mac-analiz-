@@ -18,7 +18,10 @@ from ..analysis.football import FootballModels, analyze_football
 from ..analysis.form import head_to_head, team_form
 from ..analysis.params import ModelParams
 from ..analysis.ratings import LinearRatings, PoissonRatings
+from ..analysis.teamstats import ProfileBuilder
+from ..coupons import engine
 from ..coupons.generator import Coupon, generate
+from ..coupons.strategies import STRATEGY_BY_KEY
 from ..coupons.systems import SystemCoupon, build_systems
 from .name_match import match_teams
 
@@ -93,8 +96,20 @@ def run_day(inp: DayInput, params: ModelParams | None = None, now: datetime | No
                       "away": team_form(sport_res, akey(fx), inp.day, fx.sport.value)}
             a.h2h = head_to_head(sport_res, hkey(fx), akey(fx), inp.day)
         analyses.append(a)
+    # Takım profilleri (son 10 maç: gol, korner, kart, şut) — kupon motorunun form sinyalleri
+    pb = ProfileBuilder([r for r in inp.results if r.sport == Sport.football], inp.detailed_results,
+                        fm.name_map, inp.day)
+    for a in analyses:
+        if a.fixture.sport == Sport.football and a.data_quality != "none":
+            ph = pb.profile(hkey(a.fixture), a.fixture.home, True)
+            pa = pb.profile(akey(a.fixture), a.fixture.away, False)
+            if ph and pa:
+                a.profiles = {"home": ph.model_dump(), "away": pa.model_dump()}
     t2 = time.perf_counter()
-    coupons = generate(analyses, inp.day, p.coupon, now=now, model_version=p.version)
+    football, singles = engine.build(analyses, inp.day, p.coupon, now=now, version=p.version)
+    basket = generate(analyses, inp.day, p.coupon, strategies=[STRATEGY_BY_KEY["basketbol"]], now=now,
+                      model_version=p.version)
+    coupons = football + basket + singles
     systems = build_systems(analyses, inp.day, p.coupon, now=now, model_version=p.version,
                             mbs={f.external_id: f.mbs for f in inp.fixtures if f.mbs})
     q: dict[str, int] = {}

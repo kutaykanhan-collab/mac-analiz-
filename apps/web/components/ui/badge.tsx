@@ -7,10 +7,10 @@ const badgeVariants = cva("inline-flex items-center gap-1 rounded-full border px
   variants: {
     tone: {
       default: "border-transparent bg-secondary text-secondary-foreground",
-      good: "border-win/30 bg-win/15 text-win",
-      ok: "border-primary/30 bg-primary/10 text-primary",
-      weak: "border-warn/30 bg-warn/15 text-warn",
-      bad: "border-loss/30 bg-loss/15 text-loss",
+      good: "border-transparent bg-safe/10 text-safe",
+      ok: "border-transparent bg-primary/10 text-primary",
+      weak: "border-transparent bg-mid/15 text-mid",
+      bad: "border-transparent bg-high/10 text-high",
       muted: "border-border bg-muted text-muted-foreground",
       outline: "border-border text-foreground",
     },

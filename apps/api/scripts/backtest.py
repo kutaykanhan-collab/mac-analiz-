@@ -83,11 +83,28 @@ def run(archive: Path, results_dir: Path, csv_dir: Path | None, params: ModelPar
                 legs_rows.append({"day": d.isoformat(), "q": a.data_quality, "market": m.market, "sel": m.selection,
                                   "p": m.p_final, "pm": m.p_market, "pmod": m.p_model, "odds": m.odds, "y": y,
                                   "comp": a.fixture.competition})
+        # Korner/kart/şut ayakları football-data istatistikleriyle sonuçlandırılır (Maçkolik sonucunda yok)
+        det_idx = {(r.date, r.home, r.away): r for r in detailed if r.stats}
+
+        def result_for(leg, _det=det_idx, _nm=out.name_map):
+            r = by_id.get(leg.fixture_id)
+            if r is None or leg.market not in ("CORNERS_OU", "CARDS_OU", "SHOTS_OU", "SOT_OU"):
+                return r
+            h, a = _nm.get(r.home_id or ""), _nm.get(r.away_id or "")
+            for dd in (0, -1, 1):
+                x = _det.get((r.date + timedelta(days=dd), h, a))
+                if x is not None:
+                    return x
+            return None
+
         for c in out.coupons:
-            outs = [settle_leg(l.market, l.selection, l.line, by_id.get(l.fixture_id)) for l in c.legs]
+            outs = [settle_leg(l.market, l.selection, l.line, result_for(l)) for l in c.legs]
             st, od = settle_coupon(outs, [l.odds for l in c.legs])
             coupon_rows.append({"day": d.isoformat(), "strategy": c.strategy, "status": st.value, "odds": c.total_odds,
-                                "settled_odds": od, "p_hit": c.p_hit, "ev": c.expected_value})
+                                "settled_odds": od, "p_hit": c.p_hit, "ev": c.expected_value,
+                                "legs": [{"market": l.market, "sel": l.selection, "line": l.line, "p": l.p,
+                                          "strength": l.strength, "est": l.odds_estimated, "o": o.value}
+                                         for l, o in zip(c.legs, outs, strict=True)]})
         for sc in out.systems:
             outs = [settle_leg(l.market, l.selection, l.line, by_id.get(l.fixture_id)).value for l in sc.legs]
             st, ret = settle_system([l.odds for l in sc.legs], outs, sc.sizes)

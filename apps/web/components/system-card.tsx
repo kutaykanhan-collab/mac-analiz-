@@ -16,8 +16,9 @@ export function SystemCard({ s, showDay = false }: { s: SystemCouponOut; showDay
   const [open, setOpen] = useState(false);
   const settled = s.settled_return !== null;
   return (
-    <Card className="flex flex-col">
-      <CardHeader>
+    <Card className="relative flex flex-col overflow-hidden transition-[box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:shadow-lift">
+      <span className="absolute inset-y-0 left-0 w-1.5 bg-high" aria-hidden />
+      <CardHeader className="pl-6">
         <div className="flex items-start justify-between gap-2">
           <div>
             <CardTitle className="text-base">{s.name}</CardTitle>
@@ -56,6 +57,7 @@ export function SystemCard({ s, showDay = false }: { s: SystemCouponOut; showDay
           ))}
         </ul>
 
+        <div className="perforation -mx-4 my-1" aria-hidden />
         <div>
           <p className="mb-1 text-xs text-muted-foreground">Kolon başına 1 birim yatırırsan ({s.columns} birim):</p>
           <table className="w-full text-sm tabular">

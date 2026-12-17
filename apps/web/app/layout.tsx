@@ -1,32 +1,32 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Manrope } from "next/font/google";
 
 import { SiteHeader } from "@/components/site-header";
 
 import "./globals.css";
 
-const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-sans" });
+const sans = Manrope({ subsets: ["latin", "latin-ext"], variable: "--font-sans", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Maç Analiz", template: "%s · Maç Analiz" },
   description: "Futbol ve basketbol maç analizleri, olasılıklar ve günlük kupon önerileri.",
 };
 
-export const viewport: Viewport = { themeColor: "#0b1018", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#EEF3F8", width: "device-width", initialScale: 1 };
 
-// Tema: varsayılan koyu; kullanıcı seçimi localStorage'da. İlk boyamadan önce uygulanır (yanıp sönmesin).
-const themeScript = `try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.remove('dark')}catch(e){}`;
+// Tema: varsayılan açık; kullanıcı koyu seçtiyse ilk boyamadan önce uygulanır (yanıp sönmesin).
+const themeScript = `try{if(localStorage.getItem('theme')==='dark')document.documentElement.classList.add('dark')}catch(e){}`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="tr" className="dark" suppressHydrationWarning>
+    <html lang="tr" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
-      <body className={`${inter.variable} font-sans`}>
+      <body className={`${sans.variable} font-sans`}>
         <SiteHeader />
-        <main className="container pb-24 pt-6 md:pb-12">{children}</main>
-        <footer className="container hidden pb-8 text-xs text-muted-foreground md:block">
+        <main className="container max-w-6xl pb-28 pt-5 md:pb-14 md:pt-8">{children}</main>
+        <footer className="container max-w-6xl hidden pb-10 text-xs leading-relaxed text-muted-foreground md:block">
           İstatistiksel analizdir, bahis tavsiyesi değildir; kazanç garantisi yoktur. 18 yaş altına uygun değildir.
           Kumar bağımlılığı için destek: YEDAM 115.
         </footer>
