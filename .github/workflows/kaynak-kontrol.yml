@@ -73,3 +73,38 @@ jobs:
           probe "Sofascore canlı" "https://api.sofascore.com/api/v1/sport/football/events/live"
           probe "Sofascore canlı (X-Requested-With)" "https://api.sofascore.com/api/v1/sport/football/events/live" "-H X-Requested-With:XMLHttpRequest"
           probe "FotMob maçlar" "https://www.fotmob.com/api/data/matches?date=$D"
+
+  canli-uctan-uca:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Canlı sayfanın veri ve model kodunu gerçek veriyle çalıştır
+        working-directory: apps/web/lib/live
+        run: |
+          cat > /tmp/e2e.ts <<'TS'
+          import { fetchMackolik, fetchEspn, fetchSofascore, bestMatch } from "./sources.ts";
+          import { rates, outputs, priorFromOdds, DEFAULT_PARAMS } from "./model.ts";
+          import { readFileSync } from "node:fs";
+          const P = JSON.parse(readFileSync("../../public/live/params.json", "utf8"));
+          const live = await fetchMackolik();
+          const espn = await fetchEspn().catch((e) => { console.log("ESPN hata", String(e)); return []; });
+          const sofa = await fetchSofascore();
+          console.log(`Maçkolik canlı: ${live.length} | ESPN canlı: ${espn.length} | Sofascore: ${sofa.length}`);
+          let matched = 0;
+          for (const m of live.slice(0, 40)) {
+            const e = bestMatch(m, espn);
+            if (e) matched++;
+            const shots = e?.stats.totalShots ?? null;
+            const prior = (m.odds && priorFromOdds(m.odds.o1, m.odds.ox, m.odds.o2, m.odds.under, m.odds.over)) || [1.35, 1.1];
+            const p = shots ? P.shots : P.base;
+            const xh = shots ? shots[0] * p.xg_per_shot : null, xa = shots ? shots[1] * p.xg_per_shot : null;
+            const o = outputs(rates(prior[0], prior[1], m.minute, m.half, xh, xa, m.gh, m.ga, m.redH, m.redA, p), m.gh, m.ga);
+            console.log(`${m.minuteLabel.padEnd(5)} ${m.home} ${m.gh}-${m.ga} ${m.away} | şut ${shots ? shots.join("-") : "yok"} (${e ? e.home : "-"}) | başka gol %${Math.round(100*o.p_goal)} | 10dk %${Math.round(100*o.p_next10)} | MS ${["1","X","2"].map(k=>Math.round(100*o.result[k])).join("/")}`);
+          }
+          console.log(`ESPN ile eşleşen: ${matched}`);
+          TS
+          cp /tmp/e2e.ts ./e2e.ts
+          node --experimental-strip-types --no-warnings e2e.ts
