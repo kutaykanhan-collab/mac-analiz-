@@ -247,3 +247,12 @@ Kuponlar her sabah bir kez üretilir, gece sonuçlandırılır.
 ## Lisans
 
 MIT
+
+## Kasa planları (rolling ve piramit)
+
+`/kasa` sayfası iki zinciri günlük olarak takip eder:
+
+- **Zincir (rolling):** Her gün tek bir güçlü seçim (oran 1.40–1.85, olasılık ≥ %60). Kazanınca bütün dönüş ertesi güne devreder; 5 adımda tamamlanır, tek kayıpta biter.
+- **Piramit:** Aynı seçim, ama her kazançta kârın %50'si kasaya ayrılır. Zincir koparsa kasadaki para kalır.
+
+Zincir durumu `data/rolling/chains.json` dosyasında tutulur (`app/pipeline/static_site.py: update_rolling`). Hesaplar `app/coupons/bankroll.py` içinde kesin olarak yapılır: N adımlık zincirin N+1 olası sonu vardır. Sayfadaki hesaplayıcı aynı formülü tarayıcıda çalıştırır. Kasa planları seçimlerin beklenen değerini değiştirmez; yalnızca sonuçların dağılımını değiştirir.

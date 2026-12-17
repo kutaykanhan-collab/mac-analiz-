@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 
 from ..analysis.domain import MatchAnalysis, Result
 from ..analysis.params import ModelParams
+from ..coupons.bankroll import pick_rolling_leg, plan
 from ..coupons.settlement import Outcome, settle_coupon, settle_leg
 from ..coupons.systems import settle_system
 from ..providers.football_data import FootballDataProvider, parse_csv
@@ -91,6 +92,12 @@ class Store:
 
     def save_systems(self, d: date, systems: list[dict]) -> None:
         _dump(self.root / "systems" / f"{d.isoformat()}.json", systems)
+
+    def rolling(self) -> dict:
+        return _load(self.root / "rolling" / "chains.json", None) or {"chains": []}
+
+    def save_rolling(self, state: dict) -> None:
+        _dump(self.root / "rolling" / "chains.json", state)
 
     def system_days(self) -> list[date]:
         out = []
@@ -252,6 +259,21 @@ def settle_all(store: Store, today: date, detailed: list[Result], name_maps: dic
             changed |= ch
         if changed:
             store.save_systems(d, ss)
+    # Kasa planı zincirleri
+    state = store.rolling()
+    changed = False
+    for ch in state["chains"]:
+        for run in ch["runs"]:
+            if run["status"] != "active":
+                continue
+            pend = [s for s in run["steps"] if s["outcome"] == "pending"]
+            if not pend:
+                continue
+            _, c2 = settle_legs(pend, date.fromisoformat(pend[0]["day"]))
+            changed |= c2
+            _advance_run(run, ch)
+    if changed:
+        store.save_rolling(state)
     # Tahminler
     for p in sorted(store.pred_dir.glob("*.json")):
         try:
@@ -272,6 +294,92 @@ def settle_all(store: Store, today: date, detailed: list[Result], name_maps: dic
         if changed:
             _dump(p, rows)
     return {"settled_coupons": n}
+
+
+# ------------------------------------------------------------------ kasa planları
+ROLLING_CHAINS = [
+    {"key": "zincir", "name": "Zincir (rolling)", "bank_frac": 0.0, "target_steps": 5, "stake": 100.0},
+    {"key": "piramit", "name": "Piramit (kârın yarısı kasaya)", "bank_frac": 0.5, "target_steps": 5, "stake": 100.0},
+]
+
+
+def _advance_run(run: dict, ch: dict) -> None:
+    """Sonuçlanan adımları zincire işler: bakiye, kasa ve durum."""
+    bal, banked = run["stake"], 0.0
+    status = "active"
+    for s in run["steps"]:
+        if s["outcome"] == "pending":
+            break
+        if s["outcome"] == "lost":
+            bal, status = 0.0, "busted"
+            break
+        if s["outcome"] == "won":
+            profit = bal * (s["odds"] - 1)
+            banked += profit * ch["bank_frac"]
+            bal += profit * (1 - ch["bank_frac"])
+        # iade: bakiye aynen devreder
+    won = sum(1 for s in run["steps"] if s["outcome"] == "won")
+    if status == "active" and won >= ch["target_steps"]:
+        status = "completed"
+    run.update(balance=round(bal, 2), banked=round(banked, 2), status=status,
+               final=round(bal + banked, 2) if status != "active" else None)
+
+
+def update_rolling(store: Store, today: date, coupons: list[dict], now_iso: str) -> dict:
+    """Her zincire günde en çok bir adım ekler (önceki adım kazandıysa ya da zincir yeniyse)."""
+    state = store.rolling()
+    have = {c["key"]: c for c in state["chains"]}
+    leg = pick_rolling_leg(coupons, now_iso)
+    for spec in ROLLING_CHAINS:
+        ch = have.get(spec["key"])
+        if ch is None:
+            ch = {**spec, "runs": []}
+            state["chains"].append(ch)
+        else:
+            ch.update({k: spec[k] for k in ("name", "bank_frac", "target_steps")})
+        run = next((r for r in ch["runs"] if r["status"] == "active"), None)
+        if leg is None:
+            continue
+        if run is None:
+            run = {"id": f"{spec['key']}-{today.isoformat()}", "start": today.isoformat(), "stake": spec["stake"],
+                   "status": "active", "balance": spec["stake"], "banked": 0.0, "final": None, "steps": []}
+            ch["runs"].append(run)
+        if any(s["outcome"] == "pending" for s in run["steps"]) or any(s["day"] == today.isoformat() for s in run["steps"]):
+            continue
+        run["steps"].append({"day": today.isoformat(), "match_id": leg["match_id"], "home": leg["home"],
+                             "away": leg["away"], "competition": leg.get("competition"), "kickoff": leg["kickoff"],
+                             "market": leg["market"], "selection": leg["selection"], "line": leg["line"],
+                             "label": leg["label"], "odds": leg["odds"], "p": leg["p"],
+                             "strength": leg.get("strength"), "reasons": leg.get("reasons") or [],
+                             "outcome": "pending"})
+    for ch in state["chains"]:
+        ch["runs"] = ch["runs"][-30:]
+    store.save_rolling(state)
+    return state
+
+
+def rolling_site(state: dict) -> dict:
+    """Site için zincir durumu + her zincirin olası sonları (kalan adımlar için ort. oran/olasılık)."""
+    out = []
+    for ch in state["chains"]:
+        runs = ch["runs"]
+        done = [r for r in runs if r["status"] in ("completed", "busted")]
+        active = next((r for r in runs if r["status"] == "active"), None)
+        hist = [s for r in runs for s in r["steps"] if s["outcome"] in ("won", "lost")]
+        avg_o = sum(s["odds"] for s in hist) / len(hist) if hist else 1.55
+        avg_p = sum(s["p"] for s in hist) / len(hist) if hist else 0.68
+        proj = plan([avg_o] * ch["target_steps"], [avg_p] * ch["target_steps"], ch["stake"], ch["bank_frac"])
+        out.append({
+            "key": ch["key"], "name": ch["name"], "bank_frac": ch["bank_frac"], "target_steps": ch["target_steps"],
+            "stake": ch["stake"], "active": active, "history": list(reversed(done))[:15],
+            "stats": {"runs": len(done), "completed": sum(1 for r in done if r["status"] == "completed"),
+                      "staked": ch["stake"] * len(done), "returned": round(sum(r["final"] or 0 for r in done), 2),
+                      "steps_won": sum(1 for s in hist if s["outcome"] == "won"), "steps_settled": len(hist)},
+            "projection": {"odds": round(avg_o, 2), "p": round(avg_p, 3), "p_complete": round(proj["p_complete"], 4),
+                           "expected_return": round(proj["expected_return"], 2), "p_profit": round(proj["p_profit"], 4),
+                           "max_return": round(proj["max_return"], 2)},
+        })
+    return {"chains": out}
 
 
 def performance(store: Store, today: date, days: int = 120) -> dict:
@@ -384,6 +492,9 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
     _dump(pred_path, list(preds.values()))
 
     settle = settle_all(store, today, detailed, out.name_map)
+    rolling_state = update_rolling(store, today, coupons,
+                                   (datetime.combine(today, datetime.min.time(), TZ) if offline_archive
+                                    else datetime.now(TZ)).isoformat())
 
     # ---- site verisi
     sdata = site_dir / "data"
@@ -416,6 +527,7 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
         sys_archive.extend(store.systems(d) or [])
     _dump(sdata / "systems.json", sys_archive)
     _dump(sdata / "performance.json", performance(store, today))
+    _dump(sdata / "rolling.json", rolling_site(store.rolling() or rolling_state))
     meta = {"generated_at": datetime.now(TZ).isoformat(timespec="minutes"), "today": today.isoformat(),
             "days": [d.isoformat() for d in store.coupon_days()][-120:], "stats": out.stats, "settle": settle,
             "model_version": params.version}

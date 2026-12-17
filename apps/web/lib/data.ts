@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { api } from "./api";
-import type { CouponOut, DayData, MatchDetail, MatchSummary, Meta, Performance, SystemCouponOut } from "./types";
+import type { CouponOut, DayData, MatchDetail, MatchSummary, Meta, Performance, RollingData, SystemCouponOut } from "./types";
 import { shiftDay, todayIso } from "./utils";
 
 /**
@@ -53,6 +53,10 @@ export async function loadSystemArchive(days: number): Promise<SystemCouponOut[]
   if (!STATIC) return [];
   const start = shiftDay(todayIso(), -days);
   return ((await file<SystemCouponOut[]>("systems.json")) ?? []).filter((s) => s.day >= start);
+}
+
+export async function loadRolling(): Promise<RollingData | null> {
+  return STATIC ? file<RollingData>("rolling.json") : null;
 }
 
 export async function loadPerformance(days: number): Promise<Performance | null> {

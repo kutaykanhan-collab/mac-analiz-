@@ -296,3 +296,49 @@ export interface Recommendation {
   reasons: string[];
   against: string[];
 }
+
+// ---- Kasa planları (rolling / piramit)
+export interface RollingStep {
+  day: string;
+  match_id: string;
+  home: string;
+  away: string;
+  competition?: string | null;
+  kickoff: string;
+  market: string;
+  selection: string;
+  line: number | null;
+  label: string;
+  odds: number;
+  p: number;
+  strength?: number | null;
+  reasons: string[];
+  outcome: "pending" | "won" | "lost" | "void";
+}
+
+export interface RollingRun {
+  id: string;
+  start: string;
+  stake: number;
+  status: "active" | "completed" | "busted";
+  balance: number;
+  banked: number;
+  final: number | null;
+  steps: RollingStep[];
+}
+
+export interface RollingChain {
+  key: string;
+  name: string;
+  bank_frac: number;
+  target_steps: number;
+  stake: number;
+  active: RollingRun | null;
+  history: RollingRun[];
+  stats: { runs: number; completed: number; staked: number; returned: number; steps_won: number; steps_settled: number };
+  projection: { odds: number; p: number; p_complete: number; expected_return: number; p_profit: number; max_return: number };
+}
+
+export interface RollingData {
+  chains: RollingChain[];
+}

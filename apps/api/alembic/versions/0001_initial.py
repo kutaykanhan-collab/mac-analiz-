@@ -4,7 +4,6 @@ Revision ID: 0001
 Revises:
 """
 from alembic import op
-
 from app.core.db import Base
 from app.models import tables  # noqa: F401
 
