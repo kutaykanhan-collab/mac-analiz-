@@ -33,6 +33,10 @@ class Strategy(BaseModel):
     objective_odds_weight: float = 0.0
 
 
+# Geri test notu (45 gün, ~24.800 iddaa seçimi): modelin piyasadan iyimser olduğu seçimleri
+# ("lift") tercih etmek getiriyi iyileştirmedi, olasılığı yüksek seçimler en az kaybettirdi
+# (favori-sürpriz yanlılığı). Bu yüzden yalnızca Güvenli stratejide hafif bir lift koşulu kaldı
+# ve amaç fonksiyonları olasılığa ağırlık verir. Bkz. docs/BACKTEST.md
 GOAL_MARKETS = ["1X2", "DC", "OU", "BTTS", "DNB", "HT_OU", "ML", "SPREAD", "TOTAL"]
 
 STRATEGIES: list[Strategy] = [
@@ -43,15 +47,15 @@ STRATEGIES: list[Strategy] = [
     Strategy(key="dengeli", name="Dengeli", risk="medium",
              description="Olasılık ve getiri dengesi, 3-4 seçim.",
              legs_min=3, legs_max=4, total_odds_min=3.0, total_odds_max=7.5, leg_p_min=0.45,
-             leg_odds_max=2.6, min_lift=0.0, markets=GOAL_MARKETS, objective_odds_weight=0.7),
+             leg_odds_max=2.6, markets=GOAL_MARKETS, objective_odds_weight=0.4),
     Strategy(key="yuksek", name="Yüksek getiri", risk="high",
              description="Model ile piyasanın en çok ayrıştığı seçimler, 4-6 ayak.",
              legs_min=4, legs_max=6, total_odds_min=8.0, total_odds_max=35.0, leg_p_min=0.28,
-             leg_odds_max=4.5, min_lift=0.01, markets=GOAL_MARKETS, objective_odds_weight=1.0),
+             leg_odds_max=4.5, markets=GOAL_MARKETS, objective_odds_weight=0.6),
     Strategy(key="futbol", name="Sadece futbol", risk="medium",
              description="Futbol, 3 seçim, gol marketleri.", sports=["football"],
              legs_min=3, legs_max=3, total_odds_min=2.5, total_odds_max=6.0, leg_p_min=0.50,
-             leg_odds_max=2.4, min_lift=0.0, markets=["1X2", "DC", "OU", "BTTS"], objective_odds_weight=0.7),
+             leg_odds_max=2.4, markets=["1X2", "DC", "OU", "BTTS"], objective_odds_weight=0.4),
     Strategy(key="basketbol", name="Sadece basketbol", risk="medium",
              description="Basketbol maç sonucu / toplam sayı. Oran yoksa adil oran gösterilir.",
              sports=["basketball"], legs_min=2, legs_max=3, total_odds_min=1.8, total_odds_max=6.0,

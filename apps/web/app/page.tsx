@@ -8,6 +8,7 @@ import { CouponCard } from "@/components/coupon-card";
 import { FilterBar } from "@/components/filter-bar";
 import { MatchRow } from "@/components/match-row";
 import { PageShell } from "@/components/page-shell";
+import { SystemCard } from "@/components/system-card";
 import { UpdatedAt } from "@/components/updated-at";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
@@ -103,6 +104,24 @@ function Home() {
           ))}
         </div>
       </section>
+
+      {(data?.systems?.length ?? 0) > 0 && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-xl font-bold tracking-tight">Sistem kuponları</h2>
+            <p className="text-sm text-muted-foreground">
+              20, 30 ve 40 oranlı 4 maçlık kuponlar, sistem 2-3-4 ile oynanır: bir maç yatsa da bazı kolonlar kazanabilir.
+            </p>
+          </div>
+          <Alert tone="warn" title="Sistem, kaybı azaltmaz; dağıtır">
+            Sistem her kolonun beklenen değerini değiştirmez. iddaa marjı (~%23) her kolonda birikir, bu yüzden beklenen dönüş
+            yatırımın altında kalır. Yalnızca eğlence bütçesiyle oyna.
+          </Alert>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {data?.systems?.map((s) => <SystemCard key={s.id} s={s} />)}
+          </div>
+        </section>
+      )}
 
       {top.length > 0 && (
         <section>

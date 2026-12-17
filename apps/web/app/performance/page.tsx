@@ -69,6 +69,43 @@ export default function PerformancePage() {
         </CardContent>
       </Card>
 
+      {(p.systems?.length ?? 0) > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Sistem kuponları</CardTitle>
+            <CardDescription>ROI: kolon başına 1 birim yatırıldığında yatırılan birim başına kâr/zarar</CardDescription>
+          </CardHeader>
+          <CardContent className="overflow-x-auto">
+            <table className="w-full text-sm tabular">
+              <thead className="text-xs text-muted-foreground">
+                <tr className="border-b">
+                  <th className="py-2 text-left font-normal">Sistem</th>
+                  <th className="text-right font-normal">Kupon</th>
+                  <th className="text-right font-normal">Sonuçlanan</th>
+                  <th className="text-right font-normal">Bir şey döndü</th>
+                  <th className="text-right font-normal">Kâr etti</th>
+                  <th className="text-right font-normal">Beklenen ROI</th>
+                  <th className="text-right font-normal">ROI</th>
+                </tr>
+              </thead>
+              <tbody>
+                {p.systems?.map((s) => (
+                  <tr key={s.key} className="border-b last:border-0">
+                    <td className="py-1.5 font-medium">{s.name}</td>
+                    <td className="text-right">{s.count}</td>
+                    <td className="text-right">{s.settled}</td>
+                    <td className="text-right">{s.any_return}</td>
+                    <td className="text-right">{s.profit}</td>
+                    <td className="text-right text-muted-foreground">{signedPct(s.expected_roi)}</td>
+                    <td className={cn("text-right font-semibold", (s.roi ?? 0) > 0 ? "text-win" : "text-loss")}>{signedPct(s.roi)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </CardContent>
+        </Card>
+      )}
+
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>

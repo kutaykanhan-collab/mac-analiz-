@@ -19,6 +19,7 @@ from ..analysis.form import head_to_head, team_form
 from ..analysis.params import ModelParams
 from ..analysis.ratings import LinearRatings, PoissonRatings
 from ..coupons.generator import Coupon, generate
+from ..coupons.systems import SystemCoupon, build_systems
 from .name_match import match_teams
 
 log = logging.getLogger(__name__)
@@ -42,6 +43,7 @@ class DayOutput:
     coupons: list[Coupon]
     stats: dict
     name_map: dict[str, str] = field(default_factory=dict)
+    systems: list[SystemCoupon] = field(default_factory=list)
 
 
 def build_football_models(inp: DayInput, p: ModelParams) -> FootballModels:
@@ -93,17 +95,19 @@ def run_day(inp: DayInput, params: ModelParams | None = None, now: datetime | No
         analyses.append(a)
     t2 = time.perf_counter()
     coupons = generate(analyses, inp.day, p.coupon, now=now, model_version=p.version)
+    systems = build_systems(analyses, inp.day, p.coupon, now=now, model_version=p.version,
+                            mbs={f.external_id: f.mbs for f in inp.fixtures if f.mbs})
     q: dict[str, int] = {}
     for a in analyses:
         q[a.data_quality] = q.get(a.data_quality, 0) + 1
     stats = {
-        "fixtures": len(inp.fixtures), "quality": q, "coupons": len(coupons),
+        "fixtures": len(inp.fixtures), "quality": q, "coupons": len(coupons), "systems": len(systems),
         "football_matches_in_model": fm.ratings.n_matches, "basketball_matches_in_model": br.n_matches,
         "rho": round(fm.ratings.rho, 4), "home_adv_goals": round(fm.ratings.home, 4),
         "name_matches": len(fm.name_map), "count_models": list(fm.counts),
         "seconds": {"models": round(t1 - t0, 2), "analysis": round(t2 - t1, 2)},
     }
-    return DayOutput(inp.day, analyses, coupons, stats, fm.name_map)
+    return DayOutput(inp.day, analyses, coupons, stats, fm.name_map, systems)
 
 
 def history_window(day: date, days: int = 400) -> tuple[date, date]:

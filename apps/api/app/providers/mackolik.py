@@ -8,7 +8,7 @@ kullanır. Ayrıntı: README > Yasal uyarı. `MACKOLIK_ENABLED=false` ile kapat�
 Satır yapısı (gözlemle çıkarıldı, 38 alan):
   0 maç id | 1 ev id | 2 ev adı | 3 dep id | 4 dep adı | 5 durum kodu | 6 durum metni
   7 ilk yarı skoru "a-b" | 12-13 skor | 16 saat | 18-20 iddaa 1-X-2 | 21-22 iddaa 2.5 Alt/Üst
-  23 spor (1 futbol, 2 basketbol) | 35 tarih gg/aa/yyyy
+  23 spor (1 futbol, 2 basketbol) | 34 iddaa MBS (1-4) | 35 tarih gg/aa/yyyy
   36 [ülke id, ülke/organizasyon, lig id, lig/aşama adı, sezon id, sezon, -, kupa?, eleme?, kod, -, spor]
 Durum: futbol 0 başlamadı, 4 bitti (MS), 5 uzatmalarla bitti, 8 penaltı, 9 ertelendi
        basketbol 12 başlamadı, 13 bitti (MS)
@@ -116,10 +116,11 @@ def parse(payload: dict | bytes | str) -> ParsedDay:
                 odds: list[Odds] = []
                 if sport == Sport.football:
                     odds = parse_1x2(m[18], m[19], m[20]) + parse_ou25(m[21], m[22])
+                mbs = _int(m[34]) if len(m) > 34 else None
                 out.fixtures.append(Fixture(
                     external_id=f"mk:{m[0]}", sport=sport, kickoff=datetime.combine(day, t, TZ),
                     competition=comp_key, competition_name=comp_name, country=country,
-                    is_cup=is_cup, odds=odds, **base))
+                    is_cup=is_cup, odds=odds, mbs=mbs if mbs and 1 <= mbs <= 4 else None, **base))
             elif status not in POSTPONED:
                 out.live.append({"external_id": f"mk:{m[0]}", "sport": sport.value, "status": m[6],
                                  "home_score": _int(m[12]), "away_score": _int(m[13]), **base})

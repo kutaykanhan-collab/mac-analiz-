@@ -6,8 +6,9 @@ import Loading from "@/app/loading";
 import { CouponCard } from "@/components/coupon-card";
 import { FilterBar } from "@/components/filter-bar";
 import { PageShell } from "@/components/page-shell";
+import { SystemCard } from "@/components/system-card";
 import { Alert } from "@/components/ui/alert";
-import { loadArchive, useLoad } from "@/lib/data";
+import { loadArchive, loadSystemArchive, useLoad } from "@/lib/data";
 
 const FILTERS = [
   {
@@ -49,6 +50,7 @@ function Archive() {
   const status = sp.get("status");
   const strategy = sp.get("strategy");
   const res = useLoad(() => loadArchive(range), [range]);
+  const sys = useLoad(() => loadSystemArchive(range), [range]);
   if (res.loading) return <Loading />;
 
   const list = (res.data ?? []).filter((c) => (!status || c.status === status) && (!strategy || c.strategy === strategy));
@@ -76,6 +78,14 @@ function Archive() {
           <CouponCard key={c.id} c={c} showDay />
         ))}
       </div>
+      {(sys.data?.length ?? 0) > 0 && !strategy && (
+        <>
+          <h2 className="pt-4 text-xl font-bold tracking-tight">Sistem kuponları</h2>
+          <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            {sys.data?.map((s) => <SystemCard key={s.id} s={s} showDay />)}
+          </div>
+        </>
+      )}
     </div>
   );
 }

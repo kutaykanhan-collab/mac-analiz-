@@ -179,6 +179,7 @@ export interface CalibrationBucket {
 export interface Performance {
   since: string;
   strategies: StrategyPerf[];
+  systems?: SystemPerf[];
   calibration: CalibrationBucket[];
   brier: number | null;
   total_predictions: number;
@@ -224,8 +225,49 @@ export interface Meta {
   stats: Record<string, unknown>;
 }
 
+export interface SystemRow {
+  correct: number;
+  probability: number;
+  return_min: number;
+  return_max: number;
+  winning_columns: number;
+}
+
+export interface SystemCouponOut {
+  id: number;
+  day: string;
+  key: string;
+  name: string;
+  target_odds: number;
+  sizes: number[];
+  legs: LegOut[];
+  total_odds: number;
+  columns: number;
+  expected_return: number;
+  p_any_return: number;
+  p_profit: number;
+  p_all: number;
+  max_return: number;
+  table: SystemRow[];
+  rationale: string[];
+  status: "pending" | "won" | "lost" | "partial";
+  settled_return: number | null;
+}
+
+export interface SystemPerf {
+  key: string;
+  name: string;
+  count: number;
+  settled: number;
+  any_return: number;
+  profit: number;
+  roi: number | null;
+  expected_roi: number | null;
+}
+
 export interface DayData {
   day: string;
   matches: MatchSummary[];
   coupons: CouponOut[];
+  systems?: SystemCouponOut[];
 }

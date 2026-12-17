@@ -170,3 +170,35 @@ def test_settle_coupon():
     assert settle_coupon([Outcome.won, Outcome.void], [1.5, 2.0]) == (Outcome.won, 1.5)
     assert settle_coupon([Outcome.won, Outcome.lost], [1.5, 2.0])[0] == Outcome.lost
     assert settle_coupon([Outcome.won, Outcome.pending], [1.5, 2.0])[0] == Outcome.pending
+
+
+# ---------------------------------------------------------------- sistem kuponları
+def test_system_evaluate_matches_bruteforce():
+    import math
+    from itertools import combinations
+
+    from app.coupons.systems import evaluate, settle_system
+    odds, probs, sizes = [2.0, 2.5, 1.8, 2.2], [0.5, 0.4, 0.55, 0.45], [2, 3, 4]
+    ev = evaluate(odds, probs, sizes)
+    assert ev["columns"] == 11
+    # Beklenen dönüş = kolonların beklenen dönüşlerinin ortalaması (doğrusallık)
+    cols = [c for k in sizes for c in combinations(range(4), k)]
+    exp = sum(math.prod(odds[i] * probs[i] for i in c) for c in cols) / len(cols)
+    assert ev["expected_return"] == pytest.approx(exp)
+    assert sum(r.probability for r in ev["table"]) == pytest.approx(1.0, abs=1e-3)
+    assert ev["p_all"] == pytest.approx(math.prod(probs))
+    one = next(r for r in ev["table"] if r.correct == 1)
+    assert one.return_max == 0  # 2'li kolon için en az iki maç tutmalı
+    # Sonuçlandırma: 3 maç tuttu, biri yattı
+    st, ret = settle_system(odds, ["won", "won", "won", "lost"], sizes)
+    expected = (2.0 * 2.5 + 2.0 * 1.8 + 2.5 * 1.8 + 2.0 * 2.5 * 1.8) / 11
+    assert ret == pytest.approx(expected, abs=1e-4) and st == "won"
+    assert settle_system(odds, ["won", "pending", "lost", "lost"], sizes)[0] == "pending"
+    assert settle_system(odds, ["lost"] * 4, sizes) == ("lost", 0.0)
+
+
+def test_mackolik_mbs():
+    day = parse((FIX / "mackolik_2026-12-15.json").read_bytes())
+    city = next(f for f in day.fixtures if f.home == "Manchester City")
+    assert city.mbs == 1
+    assert all(f.mbs in (None, 1, 2, 3, 4) for f in day.fixtures)

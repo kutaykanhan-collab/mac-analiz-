@@ -24,6 +24,7 @@ from zoneinfo import ZoneInfo
 from ..analysis.domain import MatchAnalysis, Result
 from ..analysis.params import ModelParams
 from ..coupons.settlement import Outcome, settle_coupon, settle_leg
+from ..coupons.systems import settle_system
 from ..providers.football_data import FootballDataProvider, parse_csv
 from ..providers.mackolik import MackolikProvider, ParsedDay, parse
 from .daily import DayInput, run_day
@@ -84,6 +85,21 @@ class Store:
 
     def save_coupons(self, d: date, coupons: list[dict]) -> None:
         _dump(self.coupons_dir / f"{d.isoformat()}.json", coupons)
+
+    def systems(self, d: date) -> list[dict] | None:
+        return _load(self.root / "systems" / f"{d.isoformat()}.json")
+
+    def save_systems(self, d: date, systems: list[dict]) -> None:
+        _dump(self.root / "systems" / f"{d.isoformat()}.json", systems)
+
+    def system_days(self) -> list[date]:
+        out = []
+        for p in (self.root / "systems").glob("*.json"):
+            try:
+                out.append(date.fromisoformat(p.stem))
+            except ValueError:
+                pass
+        return sorted(out)
 
     def coupon_days(self) -> list[date]:
         out = []
@@ -149,6 +165,20 @@ def coupon_dict(c, idx: int) -> dict:
             "source": "auto", "model_version": c.model_version, "legs": legs}
 
 
+def system_dict(sc, idx: int) -> dict:
+    d = sc.model_dump(mode="json")
+    d["id"] = idx
+    d["day"] = d.pop("date")
+    d["status"] = "pending"
+    d["settled_return"] = None
+    d["legs"] = [{"id": idx * 100 + j, "match_id": l.fixture_id, "home": l.home, "away": l.away, "sport": l.sport,
+                  "competition": l.competition_name or l.competition, "kickoff": l.kickoff.isoformat(),
+                  "market": l.market, "selection": l.selection, "line": l.line, "label": l.label, "odds": l.odds,
+                  "odds_estimated": l.odds_estimated, "p": round(l.p, 4), "outcome": "pending"}
+                 for j, l in enumerate(sc.legs)]
+    return d
+
+
 # ------------------------------------------------------------------ sonuçlandırma
 def _detailed_lookup(detailed: list[Result]) -> dict[tuple, Result]:
     return {(r.date, r.home, r.away): r for r in detailed}
@@ -158,45 +188,67 @@ def settle_all(store: Store, today: date, detailed: list[Result], name_maps: dic
     idx = store.result_index(today - timedelta(days=140), today)
     det = _detailed_lookup(detailed)
     n = 0
+    def settle_legs(legs: list[dict], d: date) -> tuple[list[Outcome], bool]:
+        outs, changed = [], False
+        for l in legs:
+            if l["outcome"] != "pending":
+                outs.append(Outcome(l["outcome"]))
+                continue
+            r = idx.get(l["match_id"])
+            if l["market"] in STAT_MARKETS:
+                dr = None
+                if r is not None:
+                    h, a = name_maps.get(r.home_id or ""), name_maps.get(r.away_id or "")
+                    for dd in (0, -1, 1):
+                        dr = det.get((r.date + timedelta(days=dd), h, a)) if h and a else None
+                        if dr:
+                            break
+                o = settle_leg(l["market"], l["selection"], l["line"], dr) if dr else Outcome.pending
+            else:
+                o = settle_leg(l["market"], l["selection"], l["line"], r)
+            # Sonuç ya da istatistik 5 gün içinde gelmezse (erteleme, veri yok) ayak iade sayılır
+            if o == Outcome.pending and (today - d).days > 5:
+                o = Outcome.void
+            if o != Outcome.pending:
+                l["outcome"] = o.value
+                changed = True
+            outs.append(o)
+        return outs, changed
+
     for d in store.coupon_days():
         if d < today - timedelta(days=120):
             continue
         cs = store.coupons(d) or []
         changed = False
         for c in cs:
-            if c["status"] != "pending":
+            if not any(l["outcome"] == "pending" for l in c["legs"]):
                 continue
-            outs = []
-            for l in c["legs"]:
-                if l["outcome"] != "pending":
-                    outs.append(Outcome(l["outcome"]))
-                    continue
-                r = idx.get(l["match_id"])
-                if l["market"] in STAT_MARKETS:
-                    dr = None
-                    if r is not None:
-                        h, a = name_maps.get(r.home_id or ""), name_maps.get(r.away_id or "")
-                        for dd in (0, -1, 1):
-                            dr = det.get((r.date + timedelta(days=dd), h, a)) if h and a else None
-                            if dr:
-                                break
-                    o = settle_leg(l["market"], l["selection"], l["line"], dr) if dr else Outcome.pending
-                else:
-                    o = settle_leg(l["market"], l["selection"], l["line"], r)
-                # Sonuç ya da istatistik 5 gün içinde gelmezse (erteleme, veri yok) ayak iade sayılır
-                if o == Outcome.pending and (today - d).days > 5:
-                    o = Outcome.void
-                if o != Outcome.pending:
-                    l["outcome"] = o.value
+            outs, ch = settle_legs(c["legs"], d)
+            changed |= ch
+            if c["status"] == "pending":
+                st, odds = settle_coupon(outs, [l["odds"] for l in c["legs"]])
+                if st != Outcome.pending:
+                    c["status"], c["settled_odds"] = st.value, odds
                     changed = True
-                outs.append(o)
-            st, odds = settle_coupon(outs, [l["odds"] for l in c["legs"]])
-            if st != Outcome.pending:
-                c["status"], c["settled_odds"] = st.value, odds
-                changed = True
-                n += 1
+                    n += 1
         if changed:
             store.save_coupons(d, cs)
+    for d in store.system_days():
+        if d < today - timedelta(days=120):
+            continue
+        ss = store.systems(d) or []
+        changed = False
+        for sc in ss:
+            if sc.get("status", "pending") != "pending":
+                continue
+            _, ch = settle_legs(sc["legs"], d)
+            st, ret = settle_system([l["odds"] for l in sc["legs"]], [l["outcome"] for l in sc["legs"]], sc["sizes"])
+            if st != "pending":
+                sc["status"], sc["settled_return"] = st, ret
+                ch = True
+            changed |= ch
+        if changed:
+            store.save_systems(d, ss)
     # Tahminler
     for p in sorted(store.pred_dir.glob("*.json")):
         try:
@@ -255,7 +307,23 @@ def performance(store: Store, today: date, days: int = 120) -> dict:
             total += 1
     cal = [{"bucket": f"{b * 10}-{b * 10 + 10}%", "n": len(v), "predicted": round(sum(x[0] for x in v) / len(v), 4),
             "observed": round(sum(x[1] for x in v) / len(v), 4)} for b, v in sorted(buckets.items())]
-    return {"since": since.isoformat(), "strategies": strategies, "calibration": cal,
+    sys_rows = []
+    by_sys: dict[str, list[dict]] = defaultdict(list)
+    for d in store.system_days():
+        if d >= since:
+            for sc in store.systems(d) or []:
+                by_sys[sc["key"]].append(sc)
+    for key, lst in sorted(by_sys.items()):
+        done = [x for x in lst if x.get("settled_return") is not None]
+        n = len(done)
+        sys_rows.append({
+            "key": key, "name": lst[0]["name"], "count": len(lst), "settled": n,
+            "any_return": sum(1 for x in done if x["settled_return"] > 0),
+            "profit": sum(1 for x in done if x["settled_return"] > 1),
+            "roi": round(sum(x["settled_return"] for x in done) / n - 1, 4) if n else None,
+            "expected_roi": round(sum(x["expected_return"] for x in done) / n - 1, 4) if n else None,
+        })
+    return {"since": since.isoformat(), "strategies": strategies, "systems": sys_rows, "calibration": cal,
             "brier": round(brier / total, 4) if total else None, "total_predictions": total}
 
 
@@ -293,6 +361,10 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
     if not coupons:
         coupons = [coupon_dict(c, i + 1 + int(today.strftime("%y%m%d")) * 10) for i, c in enumerate(out.coupons)]
         store.save_coupons(today, coupons)
+    systems = store.systems(today)
+    if systems is None:
+        systems = [system_dict(sc, i + 1 + int(today.strftime("%y%m%d")) * 10 + 5) for i, sc in enumerate(out.systems)]
+        store.save_systems(today, systems)
 
     # Kalibrasyon için ana market tahminleri (maç başlamadan önceki son tahmin kalır)
     pred_path = store.pred_dir / f"{today.isoformat()}.json"
@@ -321,7 +393,8 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
         matches.append(s)
         _dump(sdata / "match" / f"{_safe(a.fixture.external_id)}.json",
               {"match": s, "analysis": a.model_dump(mode="json"), "odds_history": []})
-    _dump(sdata / "days" / f"{today.isoformat()}.json", {"day": today.isoformat(), "matches": matches, "coupons": coupons})
+    _dump(sdata / "days" / f"{today.isoformat()}.json",
+          {"day": today.isoformat(), "matches": matches, "coupons": coupons, "systems": store.systems(today) or []})
     # Önceki günlerin kuponları (maç listesi olmadan)
     archive = []
     for d in reversed(store.coupon_days()):
@@ -330,8 +403,15 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
         cs = store.coupons(d) or []
         archive.extend(cs)
         if d != today:
-            _dump(sdata / "days" / f"{d.isoformat()}.json", {"day": d.isoformat(), "matches": [], "coupons": cs})
+            _dump(sdata / "days" / f"{d.isoformat()}.json",
+                  {"day": d.isoformat(), "matches": [], "coupons": cs, "systems": store.systems(d) or []})
     _dump(sdata / "archive.json", archive)
+    sys_archive = []
+    for d in reversed(store.system_days()):
+        if d < today - timedelta(days=120):
+            break
+        sys_archive.extend(store.systems(d) or [])
+    _dump(sdata / "systems.json", sys_archive)
     _dump(sdata / "performance.json", performance(store, today))
     meta = {"generated_at": datetime.now(TZ).isoformat(timespec="minutes"), "today": today.isoformat(),
             "days": [d.isoformat() for d in store.coupon_days()][-120:], "stats": out.stats, "settle": settle,

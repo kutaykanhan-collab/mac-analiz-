@@ -61,6 +61,7 @@ class Fixture(BaseModel):
     competition_name: str | None = None
     is_cup: bool = False
     neutral: bool = False
+    mbs: int | None = None  # iddaa minimum bahis sayısı (1-4)
     odds: list[Odds] = Field(default_factory=list)
     venue_lat: float | None = None
     venue_lon: float | None = None

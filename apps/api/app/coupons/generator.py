@@ -152,11 +152,26 @@ def _score(legs: tuple[Leg, ...], lam: float) -> float:
 
 def best_combination(legs: list[Leg], s: Strategy, p: CouponParams,
                      used_penalty: Counter | None = None) -> tuple[Leg, ...] | None:
+    """Beam search. Arama, farklı oran ağırlıklarıyla tekrarlanır: yalnızca olasılığa göre
+    sıralanan bir beam düşük oranlı ayaklarla dolup hedef oran aralığına ulaşamayabilir.
+    Bulunan adaylar her zaman stratejinin kendi amaç fonksiyonuyla karşılaştırılır."""
     lam = s.objective_odds_weight
     used_penalty = used_penalty or Counter()
+    best: tuple[float, tuple[Leg, ...]] | None = None
+    for rank_lam in sorted({lam, (lam + 1) / 2, 1.0, 1.5}):
+        found = _beam(legs, s, p, used_penalty, rank_lam)
+        for legs_c in found:
+            real = _score(legs_c, lam) - 0.15 * sum(used_penalty[l.fixture_id] for l in legs_c)
+            if best is None or real > best[0]:
+                best = (real, legs_c)
+        if best is not None and rank_lam >= lam:
+            break  # stratejinin kendi ağırlığıyla (ya da en yakın genişletmeyle) çözüm bulundu
+    return best[1] if best else None
 
+
+def _beam(legs: list[Leg], s: Strategy, p: CouponParams, used_penalty: Counter, rank_lam: float) -> list[tuple[Leg, ...]]:
     def leg_score(l: Leg) -> float:
-        return math.log(l.p) + lam * math.log(l.odds) - 0.15 * used_penalty[l.fixture_id]
+        return math.log(l.p) + rank_lam * math.log(l.odds) - 0.15 * used_penalty[l.fixture_id]
 
     # Her maçtan en iyi birkaç ayak; ardından en iyi adaylar
     per_fx: dict[str, list[Leg]] = {}
@@ -167,7 +182,7 @@ def best_combination(legs: list[Leg], s: Strategy, p: CouponParams,
     pool = sorted((l for v in per_fx.values() for l in v), key=leg_score, reverse=True)[:120]
 
     beam: list[tuple[float, tuple[int, ...]]] = [(0.0, ())]
-    best: tuple[float, tuple[Leg, ...]] | None = None
+    found: list[tuple[Leg, ...]] = []
     for _ in range(s.legs_max):
         nxt: list[tuple[float, tuple[int, ...]]] = []
         for sc, combo in beam:
@@ -195,11 +210,8 @@ def best_combination(legs: list[Leg], s: Strategy, p: CouponParams,
                 continue
             if s.require_both_sports and len({l.sport for l in legs_c}) < 2:
                 continue
-            # Kombinasyonlar ayak sayısından bağımsız karşılaştırılsın: gerçek amaç fonksiyonu
-            real = _score(legs_c, lam)
-            if best is None or real > best[0]:
-                best = (real, legs_c)
-    return best[1] if best else None
+            found.append(legs_c)
+    return found
 
 
 def _rationale(c_legs: tuple[Leg, ...], s: Strategy, p_hit: float, ev: float, stake: float,
