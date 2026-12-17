@@ -187,6 +187,13 @@ Kuponlar her sabah bir kez üretilir. Gün içindeki yenilemeler yalnızca anali
 - Gerçekleşen ile beklenen tutma oranının karşılaştırması
 - Olasılık kalibrasyonu (tahmin edilen ve gerçekleşen oran, Brier skoru)
 
+## Geri test sonuçları
+
+45 günlük gerçek iddaa oranlarıyla yapılan geri testin ayrıntıları: [docs/BACKTEST.md](docs/BACKTEST.md). Kısaca:
+- iddaa marjı ~%23.
+- Model + piyasa karışımı piyasadan biraz daha isabetli, ama marjı aşmıyor.
+- Yalnızca Güvenli strateji başa baş civarında kaldı; uzun kombineler ve sistemler belirgin zararda.
+
 ## Zamanlanmış işler
 
 | Saat (İstanbul) | İş |
