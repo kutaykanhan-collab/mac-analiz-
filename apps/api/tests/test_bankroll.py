@@ -51,3 +51,17 @@ def test_pick_and_chain(tmp_path):
     assert run["status"] == "busted" and run["final"] == pytest.approx(27.5)
     site = rolling_site(st)
     assert site["chains"][1]["stats"]["returned"] == pytest.approx(27.5)
+
+
+def test_kelly_and_drawdown():
+    from app.coupons.bankroll import drawdown_probability, growth_rate, kelly_fraction, simultaneous_kelly
+    assert kelly_fraction(0.6, 2.0) == pytest.approx(0.2)
+    assert kelly_fraction(0.4, 2.0) == 0
+    assert simultaneous_kelly([(0.6, 2.0)])[0] == pytest.approx(0.2, abs=1e-6)
+    two = simultaneous_kelly([(0.6, 2.0), (0.6, 2.0)])
+    assert two[0] == pytest.approx(two[1], abs=1e-6) and two[0] < 0.2  # birlikte daha küçük
+    assert drawdown_probability(1.0, 0.5) == pytest.approx(0.5)
+    assert drawdown_probability(0.5, 0.5) == pytest.approx(0.125)
+    # Kelly'nin iki katı büyümeyi sıfıra indirir
+    assert growth_rate(0.6, 2.0, 0.4) < 1e-3
+    assert growth_rate(0.6, 2.0, 0.2) > growth_rate(0.6, 2.0, 0.1)

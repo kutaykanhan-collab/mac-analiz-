@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import Loading from "@/app/loading";
+import { KellyCard, StakingSimulator } from "@/components/kasa/simulator";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { plan } from "@/lib/bankroll";
 import { loadRolling, matchHref, useLoad } from "@/lib/data";
@@ -262,6 +263,8 @@ export default function KasaPage() {
         </div>
       )}
       <Calculator />
+      <StakingSimulator />
+      <KellyCard />
     </div>
   );
 }

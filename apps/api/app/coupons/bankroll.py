@@ -76,3 +76,73 @@ def pick_rolling_leg(coupons: list[dict], now_iso: str, lo: float = 1.40, hi: fl
         return None
     cands.sort(key=lambda x: x[0], reverse=True)
     return cands[0][1]
+
+
+# ------------------------------------------------------------------ Kelly ve kasa riski
+def kelly_fraction(p: float, odds: float) -> float:
+    """Tek bahis için tam Kelly: f* = (p·o − 1)/(o − 1); negatifse 0."""
+    if odds <= 1:
+        return 0.0
+    return max(0.0, (p * odds - 1) / (odds - 1))
+
+
+def simultaneous_kelly(bets: list[tuple[float, float]], iters: int = 400, max_total: float = 0.95) -> list[float]:
+    """Aynı anda oynanan bağımsız bahisler için beklenen log-büyümeyi en çoklayan oranlar.
+
+    Tek tek Kelly'leri toplamak aşırı büyük toplam risk verir; burada 2^n sonucun hepsi
+    üzerinden E[log(1 + Σ f_i·r_i)] koordinat koordinat (Newton adımlarıyla) en çoklanır.
+    n ≤ 12 için kesin. bets: (olasılık, oran) çiftleri.
+    """
+    from itertools import product as _product
+
+    n = len(bets)
+    if n == 0:
+        return []
+    if n > 12:
+        raise ValueError("En fazla 12 bahis")
+    f = [kelly_fraction(p, o) / n for p, o in bets]
+    outcomes = []
+    for w in _product((0, 1), repeat=n):
+        pr = math.prod(bets[i][0] if w[i] else 1 - bets[i][0] for i in range(n))
+        r = [(bets[i][1] - 1) if w[i] else -1.0 for i in range(n)]
+        outcomes.append((pr, r))
+    for _ in range(iters):
+        moved = 0.0
+        for i in range(n):
+            if kelly_fraction(*bets[i]) == 0:
+                f[i] = 0.0
+                continue
+            g = h = 0.0
+            for pr, r in outcomes:
+                w = 1 + sum(f[j] * r[j] for j in range(n))
+                g += pr * r[i] / w
+                h -= pr * r[i] ** 2 / w ** 2
+            new = min(max(f[i] - g / h, 0.0), 0.99)
+            others = sum(f) - f[i]
+            new = min(new, max(0.0, max_total - others))
+            moved = max(moved, abs(new - f[i]))
+            f[i] = new
+        if moved < 1e-9:
+            break
+    return f
+
+
+def drawdown_probability(fraction_of_kelly: float, keep: float) -> float:
+    """Kesirli Kelly ile kasanın bir gün başlangıcın `keep` katına (ör. 0.5) düşme olasılığı.
+
+    Sürekli yaklaşımla P = keep^(2/c − 1) (Thorp). Tam Kelly'de yarıya düşme olasılığı %50,
+    yarım Kelly'de %12.5, çeyrek Kelly'de %0.8. Model olasılıkları doğruysa geçerlidir.
+    """
+    c = fraction_of_kelly
+    if c <= 0:
+        return 0.0
+    if c >= 2:
+        return 1.0
+    return keep ** (2 / c - 1)
+
+
+def growth_rate(p: float, odds: float, f: float) -> float:
+    """Bahis başına beklenen log-büyüme: p·ln(1+f(o−1)) + (1−p)·ln(1−f)."""
+    if f >= 1:
+        return -math.inf
+    return p * math.log1p(f * (odds - 1)) + (1 - p) * math.log1p(-f)
