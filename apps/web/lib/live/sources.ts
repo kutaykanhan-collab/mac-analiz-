@@ -112,7 +112,7 @@ export async function fetchMackolik(signal?: AbortSignal): Promise<LiveMatch[]> 
       redH: num(det.k1),
       redA: num(det.k2),
       kickoff: `${String(m[35])} ${String(m[16])}`,
-      odds: (o[0] ?? 0) > 1 && (o[1] ?? 0) > 1 && (o[2] ?? 0) > 1
+      odds: (o[0] ?? 0) >= 1 && (o[1] ?? 0) > 1 && (o[2] ?? 0) >= 1
         ? { o1: o[0] ?? 0, ox: o[1] ?? 0, o2: o[2] ?? 0, under: o[3] ?? 0, over: o[4] ?? 0 }
         : null,
       stats: { shots: null, sot: null, possession: null, corners: null, xg: null, source: ["Maçkolik"] },
