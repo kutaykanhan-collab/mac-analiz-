@@ -1,0 +1,44 @@
+{
+ "shots": {
+  "T0": 240,
+  "trail": 1.0,
+  "lead": 0.95,
+  "red_self": 0.7,
+  "red_opp": 1.3,
+  "stoppage1": 2.0,
+  "stoppage2": 6.0,
+  "window": 10.0,
+  "g": 0.3,
+  "scale": 1.05,
+  "xg_per_shot": 0.125,
+  "use_tempo": true
+ },
+ "xg": {
+  "T0": 960,
+  "trail": 1.1,
+  "lead": 0.95,
+  "red_self": 0.7,
+  "red_opp": 1.3,
+  "stoppage1": 2.0,
+  "stoppage2": 6.0,
+  "window": 10.0,
+  "g": 0.3,
+  "scale": 1.05,
+  "xg_per_shot": 0.108,
+  "use_tempo": true
+ },
+ "base": {
+  "T0": 1000000000.0,
+  "trail": 1.0,
+  "lead": 0.95,
+  "red_self": 0.7,
+  "red_opp": 1.3,
+  "stoppage1": 2.0,
+  "stoppage2": 6.0,
+  "window": 10.0,
+  "g": 0.3,
+  "scale": 1.05,
+  "xg_per_shot": 0.108,
+  "use_tempo": false
+ }
+}

@@ -1,19 +1,23 @@
 "use client";
 
-import { Activity, Archive, BarChart3, Home, ListOrdered, Settings } from "lucide-react";
+import { Activity, Archive, BarChart3, Home, ListOrdered, Radio, Settings } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ThemeToggle } from "@/components/theme-toggle";
+import { STATIC } from "@/lib/data";
 import { cn } from "@/lib/utils";
 
-export const NAV = [
+const ALL_NAV = [
   { href: "/", label: "Bugün", icon: Home },
+  { href: "/live", label: "Canlı", icon: Radio },
   { href: "/matches", label: "Maçlar", icon: ListOrdered },
   { href: "/archive", label: "Arşiv", icon: Archive },
   { href: "/performance", label: "Performans", icon: BarChart3 },
   { href: "/admin", label: "Admin", icon: Settings },
 ];
+// Sunucusuz modda admin paneli yok; menüde yer kaplamasın
+export const NAV = STATIC ? ALL_NAV.filter((n) => n.href !== "/admin") : ALL_NAV;
 
 function active(path: string, href: string) {
   return href === "/" ? path === "/" : path.startsWith(href);
@@ -49,7 +53,9 @@ export function SiteHeader() {
         </div>
       </header>
       {/* Mobil alt menü */}
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
+      <nav
+        style={{ gridTemplateColumns: `repeat(${NAV.length}, minmax(0, 1fr))` }}
+        className="fixed inset-x-0 bottom-0 z-40 grid border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden">
         {NAV.map((n) => (
           <Link
             key={n.href}
