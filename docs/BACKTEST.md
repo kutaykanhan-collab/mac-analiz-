@@ -69,3 +69,44 @@ Sistem varyansı düşürür, beklenen değeri değiştirmez. Marj her kolonda b
 - **Lisandro79/BeatTheBookie**: şirketlerin ortalama oranından "en iyi oranı" arayan strateji. Tek şirkete (iddaa) bağlı olduğumuz için uygulanamaz.
 - r/algobetting ve benzeri tartışmalar: model olasılığını piyasa olasılığıyla karıştırmak yaygın öneri. Kapanış oranını yenmek (CLV) başarı ölçüsü olarak öne çıkıyor.
 - Akademik çalışmalar: futbol 1X2 piyasasında favori-sürpriz yanlılığı (sürprizler daha çok kaybettirir) defalarca bulundu. Kombine bahiste marjın ayak sayısıyla katlandığı iyi bilinir.
+
+## Kupon motoru v2 (17 Aralık 2026, aynı 45 gün)
+
+Form sinyalleri, güç göstergesi, maç içi kombiler ve tekli öneriler eklendi. Geri testte bulunan ve düzeltilen sorunlar:
+
+- **İlk yarı Alt/Üst ve handikap kalibre değildi.** İY 1.5 Alt için tahmin %72, gerçekleşen %64; handikap −1 için tahmin %50, gerçekleşen %41. Bu iki market kuponlardan çıkarıldı.
+- **Seçim yanlılığı vardı.** En yüksek olasılıklı gol ve sonuç seçimleri seçilince gerçekleşen oran tahminin ~4-5 puan altında kaldı. Bu seçimlerin olasılığı 0.5'e doğru %15 çekiliyor.
+- **Korner, kart ve şut ayakları geri testte sonuçlandırılmıyordu.** football-data istatistikleri bağlandı. Bu marketlerde model temkinli çıktı:
+
+  | Market | Tahmin | Gerçekleşen |
+  |---|---|---|
+  | Şut Alt/Üst | %70 | %84 |
+  | İsabetli şut Alt/Üst | %70 | %84 |
+  | Kart Alt/Üst | %68 | %74 |
+  | Korner Alt/Üst | %70 | %69 |
+
+Düzeltmelerden sonra kupon sonuçları:
+
+| Tür | Kupon | Tutan | Tutma | Beklenen | ROI* |
+|---|---|---|---|---|---|
+| Güvenli (2 seçim) | 91 | 47 | %51.6 | %52.5 | −%25.5 |
+| Dengeli (3 seçim) | 92 | 24 | %26.1 | %28.0 | −%37.8 |
+| Yüksek getiri (4 seçim) | 42 | 6 | %14.3 | %10.6 | −%15.0 |
+| Maç kombisi | 74 | 24 | %32.4 | %33.9 | −%33.3 |
+| Tekli öneri | 252 | 188 | %74.6 | %71.8 | −%9.3 |
+
+\*Oranların bir kısmı tahmini (bültende yalnızca 1X2 ve 2.5 Alt/Üst var). ROI bu yüzden yaklaşıktır.
+
+Güç göstergesine göre ayak isabeti:
+
+| Güç | Ayak | Tahmin | Gerçekleşen |
+|---|---|---|---|
+| 3 | 60 | %55 | %53 |
+| 4 | 419 | %62 | %61 |
+| 5 | 622 | %72 | %75 |
+
+**Sonuç:**
+- Tutma olasılıkları artık gerçekle uyumlu.
+- En güçlü seçimler (5) beklenenden biraz daha sık tuttu.
+- iddaa marjı (~%23) nedeniyle hiçbir kupon türü uzun vadede kâr etmedi. En az kaybettiren tekli öneriler oldu.
+- Önceki motorun Güvenli kuponları 40 kuponda +%2.9 görünüyordu. Bu fark örnek küçüklüğünden olabilir.
