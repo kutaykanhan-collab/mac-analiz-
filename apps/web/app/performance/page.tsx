@@ -23,6 +23,42 @@ export default function PerformancePage() {
         </p>
       </div>
 
+      {p.clv && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Kapanış oranı karşılaştırması (CLV)</CardTitle>
+            <CardDescription>
+              Önerdiğimiz oran, maç başlamadan önceki son orandan yüksekse piyasadan önce doğru tarafı bulmuşuz demektir.
+              Uzun vadede kârlılığın en güvenilir erken göstergesidir.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {p.clv.n === 0 ? (
+              <p className="text-sm text-muted-foreground">
+                Henüz veri yok. Oran geçmişi bugünden itibaren kaydediliyor; ilk sonuçlar maçlar başladıkça gelecek.
+              </p>
+            ) : (
+              <div className="grid grid-cols-3 gap-2 text-center">
+                <div className="rounded-2xl bg-muted/60 p-3">
+                  <div className="text-[11px] text-muted-foreground">Ortalama fark</div>
+                  <div className={cn("text-2xl font-extrabold tabular", (p.clv.avg ?? 0) >= 0 ? "text-win" : "text-loss")}>
+                    {signedPct(p.clv.avg)}
+                  </div>
+                </div>
+                <div className="rounded-2xl bg-muted/60 p-3">
+                  <div className="text-[11px] text-muted-foreground">Kapanışı yenen</div>
+                  <div className="text-2xl font-extrabold tabular">{pct(p.clv.beat, 0)}</div>
+                </div>
+                <div className="rounded-2xl bg-muted/60 p-3">
+                  <div className="text-[11px] text-muted-foreground">Seçim</div>
+                  <div className="text-2xl font-extrabold tabular">{p.clv.n}</div>
+                </div>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       <Card>
         <CardHeader>
           <CardTitle>Strateji bazında</CardTitle>

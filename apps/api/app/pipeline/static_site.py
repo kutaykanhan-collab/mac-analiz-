@@ -28,6 +28,7 @@ from ..coupons.settlement import Outcome, settle_coupon, settle_leg
 from ..coupons.systems import settle_system
 from ..providers.football_data import FootballDataProvider, parse_csv
 from ..providers.mackolik import MackolikProvider, ParsedDay, parse
+from . import odds_track
 from .daily import DayInput, run_day
 
 log = logging.getLogger(__name__)
@@ -340,6 +341,51 @@ ROLLING_CHAINS = [
 ]
 
 
+def apply_clv(store: Store, today: date, now: datetime) -> None:
+    """Başlamış maçlardaki kupon/plan ayaklarına kapanış oranını yazar (son 3 gün)."""
+    now_iso = now.isoformat()
+    for back in range(0, 3):
+        d = today - timedelta(days=back)
+        hist = odds_track.load(store.root, d)
+        if not hist:
+            continue
+
+        def mark(legs: list[dict], _h=hist) -> bool:
+            ch = False
+            for lg in legs:
+                if "close_odds" in lg or lg["kickoff"] > now_iso:
+                    continue
+                k = odds_track.leg_key(lg["market"], lg["selection"], lg.get("line"))
+                if not k:
+                    continue
+                c = odds_track.closing(_h, lg["match_id"], k, lg["kickoff"])
+                lg["close_odds"] = c
+                ch = True
+            return ch
+
+        cs = store.coupons(d) or []
+        if any([mark(c["legs"]) for c in cs]):
+            store.save_coupons(d, cs)
+        ps = store.plans(d) or []
+        if any([mark([lg for st in pl["steps"] for lg in st["legs"]]) for pl in ps]):
+            store.save_plans(d, ps)
+
+
+def clv_summary(store: Store, today: date, days: int = 60) -> dict:
+    vals = []
+    for d in store.coupon_days():
+        if d < today - timedelta(days=days):
+            continue
+        for c in store.coupons(d) or []:
+            for lg in c["legs"]:
+                if lg.get("close_odds"):
+                    vals.append(lg["odds"] / lg["close_odds"] - 1)
+    n = len(vals)
+    return {"n": n, "avg": round(sum(vals) / n, 4) if n else None,
+            "beat": round(sum(1 for v in vals if v > 0) / n, 4) if n else None,
+            "same": round(sum(1 for v in vals if v == 0) / n, 4) if n else None}
+
+
 def settle_plan(pl: dict) -> bool:
     """Adım sonuçlarından planın durumunu ve 100 birimlik dönüşünü hesaplar."""
     bal, banked = 100.0, 0.0
@@ -515,7 +561,7 @@ def performance(store: Store, today: date, days: int = 120) -> dict:
             "roi": round(sum(x["settled_return"] for x in done) / n - 1, 4) if n else None,
             "expected_roi": round(sum(x["expected_return"] for x in done) / n - 1, 4) if n else None,
         })
-    return {"since": since.isoformat(), "strategies": strategies, "systems": sys_rows, "calibration": cal,
+    return {"clv": clv_summary(store, today), "since": since.isoformat(), "strategies": strategies, "systems": sys_rows, "calibration": cal,
             "brier": round(brier / total, 4) if total else None, "total_predictions": total}
 
 
@@ -578,6 +624,11 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
         store.save_plans(today, [{**pl, "day": today.isoformat(), "id": f"{pl['key']}-{today.isoformat()}"}
                                  for pl in out.plans])
 
+    # ---- oran hareketi ve kapanış oranı (CLV)
+    now_t = datetime.combine(today, datetime.min.time(), TZ) + timedelta(hours=9) if offline_archive else datetime.now(TZ)
+    odds_hist = odds_track.record(store.root, today, bulletin.fixtures, now_t)
+    apply_clv(store, today, now_t)
+
     # ---- site verisi
     sdata = site_dir / "data"
     if (sdata / "match").exists():
@@ -588,9 +639,11 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
         s = summary(a)
         matches.append(s)
         _dump(sdata / "match" / f"{_safe(a.fixture.external_id)}.json",
-              {"match": s, "analysis": a.model_dump(mode="json"), "odds_history": []})
+              {"match": s, "analysis": a.model_dump(mode="json"),
+               "odds_history": odds_track.history_points(odds_hist, a.fixture.external_id)})
     _dump(sdata / "days" / f"{today.isoformat()}.json",
-          {"day": today.isoformat(), "matches": matches, "coupons": coupons, "systems": store.systems(today) or []})
+          {"day": today.isoformat(), "matches": matches, "coupons": coupons, "systems": store.systems(today) or [],
+           "moves": odds_track.moves(odds_hist, out.analyses)})
     # Önceki günlerin kuponları (maç listesi olmadan)
     archive = []
     for d in reversed(store.coupon_days()):

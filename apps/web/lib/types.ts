@@ -187,6 +187,7 @@ export interface CalibrationBucket {
 }
 
 export interface Performance {
+  clv?: { n: number; avg: number | null; beat: number | null; same: number | null };
   since: string;
   strategies: StrategyPerf[];
   systems?: SystemPerf[];
@@ -280,6 +281,23 @@ export interface DayData {
   matches: MatchSummary[];
   coupons: CouponOut[];
   systems?: SystemCouponOut[];
+  moves?: OddsMove[];
+}
+
+export interface OddsMove {
+  match_id: string;
+  home: string;
+  away: string;
+  competition: string;
+  kickoff: string;
+  key: string;
+  label: string;
+  open: number;
+  now: number;
+  change_pts: number;
+  model_p: number | null;
+  model_agrees: boolean | null;
+  snapshots: number;
 }
 
 export interface Recommendation {
