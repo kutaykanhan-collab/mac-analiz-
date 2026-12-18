@@ -32,6 +32,7 @@ from ..coupons.systems import settle_system
 from ..providers.football_data import FootballDataProvider, parse_csv
 from ..providers.mackolik import MackolikProvider, ParsedDay, parse
 from . import odds_track
+from .brief import build_brief
 from .daily import DayInput, run_day
 from .teams import build_teams_and_leagues
 
@@ -678,9 +679,11 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
     _dump(sdata / "leagues.json", {"day": today.isoformat(), "leagues": leagues})
     _dump(sdata / "picks.json", {"day": today.isoformat(), "generated_at": now_t.isoformat(timespec="minutes"),
                                  "picks": pick_pool(out.analyses, now=now_t)})
+    upsets = upset_alerts(out.analyses)
     _dump(sdata / "days" / f"{today.isoformat()}.json",
           {"day": today.isoformat(), "matches": matches, "coupons": coupons, "systems": store.systems(today) or [],
-           "moves": odds_track.moves(odds_hist, out.analyses), "upsets": upset_alerts(out.analyses)})
+           "moves": odds_track.moves(odds_hist, out.analyses), "upsets": upsets})
+    _dump(sdata / "brief.json", build_brief(store, today, matches, coupons, upsets, leagues))
     # Önceki günlerin kuponları (maç listesi olmadan)
     archive = []
     for d in reversed(store.coupon_days()):

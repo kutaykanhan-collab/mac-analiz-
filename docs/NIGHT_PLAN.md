@@ -42,3 +42,4 @@ Araştırma bölümleri "bilgi amaçlı" rehbere taşındı. Öncelik: gerçek m
 
 ## Derin araştırma turları
 - D1 (07:25) Kupon sihirbazı: hedef oran → en yüksek tutma ihtimalli kombinasyon (dinamik programlama), filtreler, 2 alternatif ✅
+- D2 (08:05) Değer avcısı araştırması: 24.693 geri test seçiminde model kalibrasyonu (isabet %39.3 / beklenen %39.4) mükemmel, ama iddaa marjı yüzünden pozitif değerli seçim neredeyse yok (20/24.693) → liste eklenmedi. Onun yerine ana sayfaya "Günün bülteni" ve "Dünün karnesi" ✅

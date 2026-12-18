@@ -546,3 +546,20 @@ export interface LeagueTrend {
   ht_goals_avg: number | null;
   table: LeagueRow[];
 }
+
+export interface Brief {
+  day: string;
+  lines: string[];
+  yesterday: {
+    day: string;
+    coupons: number;
+    settled: number;
+    won: number;
+    pending: number;
+    best: { name: string; odds: number } | null;
+    legs_hit: number;
+    legs_total: number;
+    top_hits: { label: string; home: string; away: string; odds: number }[];
+    plans: { short: string; status: string; steps_won: number; steps: number; total_odds: number }[];
+  } | null;
+}

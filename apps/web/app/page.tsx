@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import Loading from "@/app/loading";
+import { BriefCard } from "@/components/brief-card";
 import { CouponCard } from "@/components/coupon-card";
 import { MatchRow } from "@/components/match-row";
 import { PageShell } from "@/components/page-shell";
@@ -85,6 +86,7 @@ function Home() {
           </div>
         </div>
 
+        <BriefCard day={day} />
         <PlansStrip day={day} />
         <Link
           href="/sihirbaz"
