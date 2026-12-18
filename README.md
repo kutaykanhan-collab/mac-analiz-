@@ -256,3 +256,21 @@ MIT
 - **Piramit:** Aynı seçim, ama her kazançta kârın %50'si kasaya ayrılır. Zincir koparsa kasadaki para kalır.
 
 Zincir durumu `data/rolling/chains.json` dosyasında tutulur (`app/pipeline/static_site.py: update_rolling`). Hesaplar `app/coupons/bankroll.py` içinde kesin olarak yapılır: N adımlık zincirin N+1 olası sonu vardır. Sayfadaki hesaplayıcı aynı formülü tarayıcıda çalıştırır. Kasa planları seçimlerin beklenen değerini değiştirmez; yalnızca sonuçların dağılımını değiştirir.
+
+## 18 Aralık gece eklemeleri
+
+| Özellik | Nerede | Kod |
+|---|---|---|
+| Gün içi planlar: Rolling, Piramit, Paroli (zaman sıralı adımlar, güven seviyesi, canlı takip) | Planlar | `app/coupons/plans.py`, `components/plans/` |
+| Canlıdan ekle (canlı maçlardan %60–77 ihtimalli ara adımlar, en az oynanacak oran) | Planlar | `lib/live/opportunities.ts` |
+| Planların geri testi | Planlar, `docs/PLANS_BACKTEST.md` | `scripts/backtest.py` |
+| Kasa yönetimi rehberi: rolling/piramit hesaplayıcı, Monte Carlo stake simülatörü (Kelly, sabit, Martingale, Fibonacci, D'Alembert, Labouchere, Oscar's Grind, Paroli, 1-3-2-6) | Planlar (bilgi bölümü) | `lib/staking.ts`, `app/coupons/bankroll.py` |
+| Oran hareketleri ve kapanış oranı (CLV) takibi | Maçlar, Performans, maç sayfası | `app/pipeline/odds_track.py` |
+| Sürpriz alarmı | Maçlar | `app/analysis/upsets.py` |
+| Seçim isabeti (market türü ve güç göstergesine göre) | Performans | `static_site.leg_accuracy` |
+| Kendi kuponunu yap (ortak olasılık, adil oran, Kelly) | Kuponum | `lib/slip.ts`, `lib/joint.ts` |
+| Kupon sihirbazı (hedef oran → en yüksek ihtimalli kupon) | Ana sayfa | `lib/wizard.ts` |
+| Takım sayfaları, lig eğilimleri ve puan durumu | Maç sayfası bağlantıları, Ligler | `app/pipeline/teams.py` |
+| Canlı baskı göstergesi, gol kokusu, gol bildirimi, favoriler | Canlı | `lib/live/momentum.ts`, `lib/favorites.ts` |
+| Ana ekrana eklenebilir uygulama (PWA) | — | `public/manifest.webmanifest`, `public/sw.js` |
+| Günün bülteni ve dünün karnesi | Ana sayfa | `app/pipeline/brief.py` |

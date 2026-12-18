@@ -4,6 +4,7 @@ import { CheckCircle2, Clock3, Radio, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { AddToSlip } from "@/components/slip-button";
 import { Strength } from "@/components/strength";
 import { familyOf } from "@/lib/coupon-ui";
 import { matchHref } from "@/lib/data";
@@ -113,6 +114,26 @@ function StepRow({ s, plan, live, onTable }: { s: PlanStep; plan: DayPlan; live:
                 <F.icon className="h-3.5 w-3.5" />
                 {l.label}
                 {l.odds_estimated && <span className="font-normal opacity-70">(tahmini oran)</span>}
+                {st.kind === "upcoming" && (
+                  <AddToSlip
+                    compact
+                    className="ml-1 h-5 w-5"
+                    leg={{
+                      match_id: l.match_id,
+                      home: l.home,
+                      away: l.away,
+                      kickoff: l.kickoff,
+                      market: l.market,
+                      selection: l.selection,
+                      line: l.line,
+                      label: l.label,
+                      odds: l.odds,
+                      odds_estimated: l.odds_estimated,
+                      p: l.p,
+                      family: l.family,
+                    }}
+                  />
+                )}
               </span>
             );
           })}
