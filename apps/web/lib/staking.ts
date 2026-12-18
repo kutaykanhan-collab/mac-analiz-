@@ -68,6 +68,106 @@ export const STAKINGS: Staking[] = [
   },
 ];
 
+const num = (c: Ctx, k: string, d: number) => (typeof c.state[k] === "number" ? (c.state[k] as number) : d);
+const FIB = [1, 1, 2, 3, 5, 8, 13, 21, 34, 55, 89, 144, 233, 377, 610, 987, 1597, 2584, 4181, 6765];
+
+/**
+ * İlerlemeli (progresyon) sistemler. Birim = başlangıç kasasının %1'i. Klasik tanımlar çift
+ * oran (2.00) içindir; farklı oranlarda "kaybı geri alma" hedefi oran−1'e bölünerek korunur.
+ */
+export const PROGRESSIONS: Staking[] = [
+  {
+    key: "martingale",
+    name: "Martingale",
+    family: "artan-kayıp",
+    note: "Kaybedince bir sonraki bahis bütün kaybı + 1 birimi geri alacak kadar büyür. Uzun bir kayıp serisi kasayı bitirir.",
+    stake: (c) => (num(c, "loss", 0) + c.unit) / (c.odds - 1),
+    after: (c, won, s) => {
+      c.state.loss = won ? 0 : num(c, "loss", 0) + s;
+    },
+  },
+  {
+    key: "fibonacci",
+    name: "Fibonacci",
+    family: "artan-kayıp",
+    note: "Kayıpta dizide bir adım ileri (1,1,2,3,5,8…), kazançta iki adım geri. Martingale'den yavaş büyür ama aynı sorunu taşır.",
+    stake: (c) => (FIB[Math.min(num(c, "k", 0), FIB.length - 1)] ?? 1) * c.unit,
+    after: (c, won) => {
+      c.state.k = won ? Math.max(0, num(c, "k", 0) - 2) : num(c, "k", 0) + 1;
+    },
+  },
+  {
+    key: "dalembert",
+    name: "D'Alembert",
+    family: "artan-kayıp",
+    note: "Kayıpta +1 birim, kazançta −1 birim. En yumuşak artan sistem; kazanç ve kayıp sayısı eşitlenince küçük kâr bekler.",
+    stake: (c) => num(c, "n", 1) * c.unit,
+    after: (c, won) => {
+      c.state.n = won ? Math.max(1, num(c, "n", 1) - 1) : num(c, "n", 1) + 1;
+    },
+  },
+  {
+    key: "labouchere",
+    name: "Labouchere (1-2-3-4)",
+    family: "artan-kayıp",
+    note: "Dizinin ilk ve son sayısının toplamı oynanır; kazanınca ikisi silinir, kaybedince bahis diziye eklenir. Dizi bitince 10 birim kâr.",
+    stake: (c) => {
+      const l = (c.state.list as number[] | undefined) ?? [1, 2, 3, 4];
+      const units = l.length === 1 ? l[0]! : l[0]! + l[l.length - 1]!;
+      return (units * c.unit) / (c.odds - 1);
+    },
+    after: (c, won, s) => {
+      let l = [...((c.state.list as number[] | undefined) ?? [1, 2, 3, 4])];
+      if (won) l = l.length <= 2 ? [] : l.slice(1, -1);
+      else l.push((s * (c.odds - 1)) / c.unit);
+      c.state.list = l.length ? l : [1, 2, 3, 4];
+    },
+  },
+  {
+    key: "oscar",
+    name: "Oscar's Grind",
+    family: "artan-kazanç",
+    note: "Her döngünün hedefi +1 birim. Kayıpta bahis aynı kalır, kazançta 1 birim artar ama hedefi aşacak kadar büyümez.",
+    stake: (c) => {
+      const need = (c.unit - num(c, "p", 0)) / (c.odds - 1);
+      return Math.min(num(c, "b", 1) * c.unit, Math.max(need, 0));
+    },
+    after: (c, won, s) => {
+      const p = num(c, "p", 0) + (won ? s * (c.odds - 1) : -s);
+      if (p >= c.unit - 1e-9) {
+        c.state.p = 0;
+        c.state.b = 1;
+      } else {
+        c.state.p = p;
+        c.state.b = won ? num(c, "b", 1) + 1 : num(c, "b", 1);
+      }
+    },
+  },
+  {
+    key: "paroli",
+    name: "Paroli (3 kazanç)",
+    family: "artan-kazanç",
+    note: "Kazanınca dönüşün tamamı bir sonraki bahse; 3 kazançta ya da ilk kayıpta 1 birime dönülür. Kayıplar hep 1 birimdir.",
+    stake: (c) => num(c, "s", c.unit),
+    after: (c, won, s) => {
+      const w = won ? num(c, "w", 0) + 1 : 0;
+      c.state.w = w >= 3 ? 0 : w;
+      c.state.s = won && w < 3 ? s * c.odds : c.unit;
+    },
+  },
+  {
+    key: "1326",
+    name: "1-3-2-6",
+    family: "artan-kazanç",
+    note: "Kazandıkça 1, 3, 2, 6 birim oynanır; dördüncü kazançta ya da kayıpta başa dönülür.",
+    stake: (c) => ([1, 3, 2, 6][num(c, "i", 0)] ?? 1) * c.unit,
+    after: (c, won) => {
+      const i = num(c, "i", 0);
+      c.state.i = won && i < 3 ? i + 1 : 0;
+    },
+  },
+];
+
 /** Tekrarlanabilir rastgele sayı üreteci (mulberry32). */
 export function rng(seed: number) {
   let a = seed >>> 0;

@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { drawdownProbability, kellyFraction, simulate, STAKINGS } from "@/lib/staking";
+import { drawdownProbability, kellyFraction, PROGRESSIONS, simulate, STAKINGS } from "@/lib/staking";
 import { cn, pct } from "@/lib/utils";
 
 const tl = (x: number) => `${x.toLocaleString("tr-TR", { maximumFractionDigits: 0 })} ₺`;
@@ -65,10 +65,15 @@ export function StakingSimulator() {
   const [p, setP] = useState(56);
   const [trueP, setTrueP] = useState(56);
   const [bets, setBets] = useState(300);
+  const [group, setGroup] = useState<"oransal" | "progresyon">("oransal");
+  const list = group === "oransal" ? STAKINGS : [STAKINGS[0]!, ...PROGRESSIONS];
   const results = useMemo(
-    () => STAKINGS.map((s) => ({ s, r: simulate(s, { p: p / 100, odds, bets, bank, trueP: trueP / 100, paths: 1500 }) })),
-    [bank, odds, p, trueP, bets],
+    () => list.map((s) => ({ s, r: simulate(s, { p: p / 100, odds, bets, bank, trueP: trueP / 100, paths: 1500 }) })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [bank, odds, p, trueP, bets, group],
   );
+  const worst = [...results].sort((a, b) => b.r.pRuin - a.r.pRuin)[0];
+  const safest = [...results].sort((a, b) => a.r.pHalf - b.r.pHalf || b.r.median - a.r.median)[0];
   const kf = kellyFraction(p / 100, odds);
   const edge = (trueP / 100) * odds - 1;
   return (
@@ -92,6 +97,31 @@ export function StakingSimulator() {
           {(edge * 100).toFixed(1)}%. Modelin önerdiği tam Kelly: kasanın %{(kf * 100).toFixed(1)}&apos;i.{" "}
           {edge <= 0 && "Avantaj yoksa hiçbir stake yöntemi uzun vadede kazandıramaz; yöntemler yalnızca ne kadar hızlı ve ne kadar dalgalı kaybedileceğini belirler."}
         </p>
+        <div className="flex gap-1 rounded-full bg-muted p-1 text-sm font-semibold">
+          {(
+            [
+              ["oransal", "Sabit ve Kelly"],
+              ["progresyon", "İlerlemeli sistemler"],
+            ] as const
+          ).map(([k, label]) => (
+            <button
+              key={k}
+              type="button"
+              onClick={() => setGroup(k)}
+              className={cn("flex-1 rounded-full px-3 py-1.5", group === k ? "bg-card shadow-soft" : "text-muted-foreground")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {group === "progresyon" && worst && safest && (
+          <p className="rounded-xl bg-muted/60 p-3 text-xs leading-relaxed text-muted-foreground">
+            Bu senaryoda en riskli yöntem <b className="text-foreground">{worst.s.name}</b>: yolların{" "}
+            {pct(worst.r.pRuin, 0)} kadarında kasa bitiyor. En sakin yöntem <b className="text-foreground">{safest.s.name}</b>.
+            Kayıptan sonra bahsi büyüten sistemler (Martingale, Labouchere, Fibonacci, D&apos;Alembert) çoğu zaman küçük
+            kazandırır ama seyrek gelen uzun kayıp serilerinde kasayı bitirir; ortalamayı değiştiremezler.
+          </p>
+        )}
         <Paths series={results.map(({ s, r }, i) => ({ key: s.key, path: r.medianPath, color: COLORS[i % COLORS.length]! }))} start={bank} />
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm tabular">
