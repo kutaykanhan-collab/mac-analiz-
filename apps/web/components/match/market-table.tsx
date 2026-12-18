@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 
+import { AddToSlip } from "@/components/slip-button";
 import { Badge } from "@/components/ui/badge";
 import { MARKET_GROUPS, MARKET_LABEL, selectionLabel } from "@/lib/labels";
 import type { MarketPrediction } from "@/lib/types";
 import { cn, odds, pct, signedPct } from "@/lib/utils";
 
 /** Market bazında model / piyasa / nihai olasılık, adil oran ve value. */
-export function MarketTable({ markets, home, away }: { markets: MarketPrediction[]; home: string; away: string }) {
+export function MarketTable({ markets, home, away, matchId, kickoff }: { markets: MarketPrediction[]; home: string; away: string; matchId?: string; kickoff?: string }) {
   const groups = MARKET_GROUPS.map((g) => ({ ...g, rows: markets.filter((m) => g.markets.includes(m.market)) })).filter(
     (g) => g.rows.length,
   );
@@ -46,6 +47,7 @@ export function MarketTable({ markets, home, away }: { markets: MarketPrediction
               <th className="text-right font-normal">Adil oran</th>
               <th className="text-right font-normal">iddaa</th>
               <th className="text-right font-normal" title="Nihai olasılık × oran − 1">Value</th>
+              {matchId && <th />}
             </tr>
           </thead>
           <tbody>
@@ -65,6 +67,26 @@ export function MarketTable({ markets, home, away }: { markets: MarketPrediction
                     <span className="text-muted-foreground">–</span>
                   )}
                 </td>
+                {matchId && kickoff && (
+                  <td className="pl-2 text-right">
+                    <AddToSlip
+                      compact
+                      leg={{
+                        match_id: matchId,
+                        home,
+                        away,
+                        kickoff,
+                        market: m.market,
+                        selection: m.selection,
+                        line: m.line,
+                        label: `${MARKET_LABEL[m.market] ?? m.market}: ${selectionLabel(m, home, away)}`,
+                        odds: m.odds ?? m.fair_odds,
+                        odds_estimated: m.odds === null,
+                        p: m.p_final,
+                      }}
+                    />
+                  </td>
+                )}
               </tr>
             ))}
           </tbody>

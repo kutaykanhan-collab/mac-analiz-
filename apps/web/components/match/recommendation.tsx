@@ -1,12 +1,29 @@
 import { Check, Minus } from "lucide-react";
 
+import { AddToSlip } from "@/components/slip-button";
 import { Strength } from "@/components/strength";
 import { familyOf } from "@/lib/coupon-ui";
-import type { Recommendation } from "@/lib/types";
+import type { SlipLeg } from "@/lib/slip";
+import type { MatchSummary, Recommendation } from "@/lib/types";
 import { cn, odds, pct } from "@/lib/utils";
 
+export const recLeg = (r: Recommendation, m: MatchSummary): SlipLeg => ({
+  match_id: String(m.id),
+  home: m.home.name,
+  away: m.away.name,
+  kickoff: m.kickoff,
+  market: r.market,
+  selection: r.selection,
+  line: r.line,
+  label: r.label,
+  odds: r.odds,
+  odds_estimated: r.odds_estimated,
+  p: r.p,
+  family: r.family,
+});
+
 /** Bu maç için en mantıklı seçenek: büyük kart, gerekçeler maddeler halinde. */
-export function RecommendationHero({ r }: { r: Recommendation }) {
+export function RecommendationHero({ r, m }: { r: Recommendation; m: MatchSummary }) {
   const fam = familyOf(r.market, r.family);
   const Icon = fam.icon;
   return (
@@ -44,6 +61,7 @@ export function RecommendationHero({ r }: { r: Recommendation }) {
             </li>
           ))}
         </ul>
+        <AddToSlip leg={recLeg(r, m)} />
         {r.odds_estimated && (
           <p className="text-xs text-muted-foreground">
             Bu marketin iddaa oranı bültende yok; gösterilen oran tahmini. Bulduğun oran {r.fair_odds.toFixed(2)}&apos;in altındaysa değer
@@ -55,7 +73,7 @@ export function RecommendationHero({ r }: { r: Recommendation }) {
   );
 }
 
-export function RecommendationSmall({ r }: { r: Recommendation }) {
+export function RecommendationSmall({ r, m }: { r: Recommendation; m: MatchSummary }) {
   const fam = familyOf(r.market, r.family);
   const Icon = fam.icon;
   return (
@@ -70,7 +88,10 @@ export function RecommendationSmall({ r }: { r: Recommendation }) {
           {r.odds_estimated && <sup className="text-[10px]">≈</sup>}
         </p>
       </div>
-      <Strength value={r.strength} />
+      <div className="flex items-center justify-between">
+        <Strength value={r.strength} />
+        <AddToSlip leg={recLeg(r, m)} compact />
+      </div>
       {r.reasons[0] && <p className="text-[13px] leading-snug text-muted-foreground">{r.reasons[0]}</p>}
     </div>
   );

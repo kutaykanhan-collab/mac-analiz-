@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope } from "next/font/google";
 
 import { SiteHeader } from "@/components/site-header";
+import { SlipFab } from "@/components/slip-fab";
 
 import "./globals.css";
 
@@ -26,6 +27,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`${sans.variable} font-sans`}>
         <SiteHeader />
         <main className="container max-w-6xl pb-28 pt-5 md:pb-14 md:pt-8">{children}</main>
+        <SlipFab />
         <footer className="container max-w-6xl hidden pb-10 text-xs leading-relaxed text-muted-foreground md:block">
           İstatistiksel analizdir, bahis tavsiyesi değildir; kazanç garantisi yoktur. 18 yaş altına uygun değildir.
           Kumar bağımlılığı için destek: YEDAM 115.

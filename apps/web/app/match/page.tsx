@@ -113,13 +113,13 @@ function MatchView() {
         <>
           {best ? (
             <>
-              <RecommendationHero r={best} />
+              <RecommendationHero r={best} m={m} />
               {rest.length > 0 && (
                 <section className="space-y-3">
                   <h2 className="text-lg font-extrabold tracking-tight">Diğer mantıklı seçenekler</h2>
                   <div className="grid gap-3 sm:grid-cols-2">
                     {rest.map((r) => (
-                      <RecommendationSmall key={r.label} r={r} />
+                      <RecommendationSmall key={r.label} r={r} m={m} />
                     ))}
                   </div>
                 </section>
@@ -183,7 +183,7 @@ function MatchView() {
               <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180" />
             </summary>
             <div className="space-y-8 border-t border-border/60 p-5">
-              <MarketTable markets={a.markets} home={home} away={away} />
+              <MarketTable markets={a.markets} home={home} away={away} matchId={String(m.id)} kickoff={m.kickoff} />
               {m.sport === "football" && a.score_matrix && (
                 <div>
                   <p className="mb-2 text-sm font-bold">Skor olasılıkları</p>
