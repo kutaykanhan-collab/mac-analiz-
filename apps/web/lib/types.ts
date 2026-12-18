@@ -187,6 +187,7 @@ export interface CalibrationBucket {
 }
 
 export interface Performance {
+  legs?: { by_family: AccRow[]; by_strength: AccRow[] };
   clv?: { n: number; avg: number | null; beat: number | null; same: number | null };
   since: string;
   strategies: StrategyPerf[];
@@ -282,6 +283,24 @@ export interface DayData {
   coupons: CouponOut[];
   systems?: SystemCouponOut[];
   moves?: OddsMove[];
+  upsets?: UpsetAlert[];
+}
+
+export interface UpsetAlert {
+  match_id: string;
+  home: string;
+  away: string;
+  competition: string;
+  kickoff: string;
+  favorite: string;
+  underdog: string;
+  fav_odds: number;
+  p_market: number;
+  p_model: number;
+  gap: number;
+  signs: string[];
+  level: "guclu" | "dikkat";
+  hedge: { label: string; odds: number | null; fair: number; p: number } | null;
 }
 
 export interface OddsMove {
@@ -437,4 +456,11 @@ export interface PlansData {
   today: DayPlan[];
   history: DayPlan[];
   performance: PlanPerformance[];
+}
+
+export interface AccRow {
+  key: string;
+  n: number;
+  hit: number;
+  expected: number;
 }

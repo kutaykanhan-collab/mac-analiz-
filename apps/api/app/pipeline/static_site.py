@@ -23,6 +23,7 @@ from zoneinfo import ZoneInfo
 
 from ..analysis.domain import MatchAnalysis, Result
 from ..analysis.params import ModelParams
+from ..analysis.upsets import upset_alerts
 from ..coupons.bankroll import pick_rolling_leg, plan
 from ..coupons.settlement import Outcome, settle_coupon, settle_leg
 from ..coupons.systems import settle_system
@@ -371,6 +372,28 @@ def apply_clv(store: Store, today: date, now: datetime) -> None:
             store.save_plans(d, ps)
 
 
+def leg_accuracy(store: Store, today: date, days: int = 120) -> dict:
+    """Kupon ayaklarının market türüne ve güç göstergesine göre gerçek/beklenen isabeti."""
+    fam: dict[str, list[tuple[float, int]]] = defaultdict(list)
+    strg: dict[int, list[tuple[float, int]]] = defaultdict(list)
+    for d in store.coupon_days():
+        if d < today - timedelta(days=days):
+            continue
+        for c in store.coupons(d) or []:
+            for lg in c["legs"]:
+                if lg["outcome"] not in ("won", "lost") or lg.get("p") is None:
+                    continue
+                y = 1 if lg["outcome"] == "won" else 0
+                fam[lg.get("family") or lg["market"]].append((lg["p"], y))
+                if lg.get("strength"):
+                    strg[int(lg["strength"])].append((lg["p"], y))
+
+    def rows(dct):
+        return [{"key": str(k), "n": len(v), "hit": round(sum(y for _, y in v) / len(v), 4),
+                 "expected": round(sum(p for p, _ in v) / len(v), 4)} for k, v in sorted(dct.items()) if v]
+    return {"by_family": rows(fam), "by_strength": rows(strg)}
+
+
 def clv_summary(store: Store, today: date, days: int = 60) -> dict:
     vals = []
     for d in store.coupon_days():
@@ -561,7 +584,8 @@ def performance(store: Store, today: date, days: int = 120) -> dict:
             "roi": round(sum(x["settled_return"] for x in done) / n - 1, 4) if n else None,
             "expected_roi": round(sum(x["expected_return"] for x in done) / n - 1, 4) if n else None,
         })
-    return {"clv": clv_summary(store, today), "since": since.isoformat(), "strategies": strategies, "systems": sys_rows, "calibration": cal,
+    return {"clv": clv_summary(store, today), "legs": leg_accuracy(store, today),
+            "since": since.isoformat(), "strategies": strategies, "systems": sys_rows, "calibration": cal,
             "brier": round(brier / total, 4) if total else None, "total_predictions": total}
 
 
@@ -643,7 +667,7 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
                "odds_history": odds_track.history_points(odds_hist, a.fixture.external_id)})
     _dump(sdata / "days" / f"{today.isoformat()}.json",
           {"day": today.isoformat(), "matches": matches, "coupons": coupons, "systems": store.systems(today) or [],
-           "moves": odds_track.moves(odds_hist, out.analyses)})
+           "moves": odds_track.moves(odds_hist, out.analyses), "upsets": upset_alerts(out.analyses)})
     # Önceki günlerin kuponları (maç listesi olmadan)
     archive = []
     for d in reversed(store.coupon_days()):

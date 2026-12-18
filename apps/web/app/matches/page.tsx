@@ -7,6 +7,7 @@ import Loading from "@/app/loading";
 import { FilterBar } from "@/components/filter-bar";
 import { MatchRow } from "@/components/match-row";
 import { OddsMoves } from "@/components/odds-moves";
+import { UpsetAlerts } from "@/components/upset-alerts";
 import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -68,6 +69,7 @@ function Matches() {
       </div>
       {res.error && <Alert tone="error" title="Veri alınamadı">{res.error}</Alert>}
       {!res.error && all.length === 0 && <Alert title="Bu gün için maç listesi yok">Geçmiş günlerde yalnızca kuponlar saklanır.</Alert>}
+      {!sport && !comp && !q && <UpsetAlerts alerts={res.data?.upsets ?? []} />}
       {!sport && !comp && !q && <OddsMoves moves={res.data?.moves ?? []} />}
       <p className="text-sm text-muted-foreground">{list.length} maç</p>
       <div className="space-y-4">

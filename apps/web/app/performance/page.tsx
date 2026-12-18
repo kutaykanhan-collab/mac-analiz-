@@ -5,6 +5,7 @@ import { CalibrationChart, HitRateChart } from "@/components/performance-charts"
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { loadPerformance, useLoad } from "@/lib/data";
+import type { AccRow } from "@/lib/types";
 import { cn, odds, pct, signedPct } from "@/lib/utils";
 
 export default function PerformancePage() {
@@ -55,6 +56,21 @@ export default function PerformancePage() {
                 </div>
               </div>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {p.legs && p.legs.by_family.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Seçimler tutuyor mu?</CardTitle>
+            <CardDescription>
+              Kuponlardaki seçimlerin gerçek isabeti ile modelin beklediği isabet. Çubuk gerçek, çizgi beklenen.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-6 md:grid-cols-2">
+            <AccTable title="Market türüne göre" rows={p.legs.by_family} name={(k) => FAMILY_NAMES[k] ?? k} />
+            <AccTable title="Güç göstergesine göre" rows={p.legs.by_strength} name={(k) => `Güç ${k}`} />
           </CardContent>
         </Card>
       )}
@@ -166,6 +182,49 @@ export default function PerformancePage() {
         Gerçekleşen tutma oranı beklenenin belirgin altındaysa model aşırı iyimserdir: admin panelinden model ağırlığını
         düşürün. Birkaç yüz sonuçlanmış tahmin olmadan sonuçlar büyük ölçüde şanstır.
       </Alert>
+    </div>
+  );
+}
+
+const FAMILY_NAMES: Record<string, string> = {
+  result: "Maç sonucu",
+  goals: "Gol (Alt/Üst)",
+  btts: "Karşılıklı gol",
+  corners: "Korner",
+  cards: "Kart",
+  shots: "Şut",
+  first_half: "İlk yarı",
+  handicap: "Handikap",
+  "1X2": "Maç sonucu",
+  OU: "Gol (Alt/Üst)",
+  ML: "Basketbol MS",
+  TOTAL: "Toplam sayı",
+  SPREAD: "Handikap",
+};
+
+function AccTable({ title, rows, name }: { title: string; rows: AccRow[]; name: (k: string) => string }) {
+  return (
+    <div>
+      <p className="mb-2 text-sm font-bold">{title}</p>
+      <ul className="space-y-2">
+        {rows.map((r) => (
+          <li key={r.key}>
+            <div className="flex justify-between text-xs">
+              <span className="font-semibold">{name(r.key)}</span>
+              <span className="tabular text-muted-foreground">
+                %{Math.round(r.hit * 100)} / beklenen %{Math.round(r.expected * 100)} · {r.n}
+              </span>
+            </div>
+            <div className="relative mt-1 h-2.5 rounded-full bg-muted">
+              <div
+                className={cn("h-2.5 rounded-full", r.hit >= r.expected ? "bg-win" : "bg-loss")}
+                style={{ width: `${Math.min(100, r.hit * 100)}%` }}
+              />
+              <div className="absolute top-[-3px] h-4 w-0.5 bg-foreground" style={{ left: `${Math.min(100, r.expected * 100)}%` }} />
+            </div>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
