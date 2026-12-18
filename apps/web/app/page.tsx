@@ -14,6 +14,7 @@ import { UpdatedAt } from "@/components/updated-at";
 import { Alert } from "@/components/ui/alert";
 import { familyOf } from "@/lib/coupon-ui";
 import { PLAN_UI } from "@/components/plans/plan-card";
+import { useFavs } from "@/lib/favorites";
 import { loadDay, loadPlans, matchHref, useDefaultDay, useLoad } from "@/lib/data";
 import type { CouponOut, MatchSummary } from "@/lib/types";
 import { cn, dayLabel, odds, pct, shiftDay, time } from "@/lib/utils";
@@ -85,6 +86,7 @@ function Home() {
         </div>
 
         <PlansStrip day={day} />
+        <FavStrip matches={data?.matches ?? []} />
 
         <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" aria-label="Kupon türü">
           {TABS.map((t) => {
@@ -240,5 +242,34 @@ function PlansStrip({ day }: { day: string }) {
         ))}
       </div>
     </Link>
+  );
+}
+
+/** Yıldızlanan maçlar. */
+function FavStrip({ matches }: { matches: MatchSummary[] }) {
+  const favs = useFavs();
+  const list = matches.filter((m) => favs.includes(String(m.id)));
+  if (!list.length) return null;
+  return (
+    <section className="rounded-3xl border bg-card p-4 shadow-soft">
+      <div className="text-[15px] font-bold">Favorilerim</div>
+      <ul className="mt-2 divide-y">
+        {list.map((m) => (
+          <li key={m.id}>
+            <Link href={matchHref(m.id)} className="flex items-center gap-3 py-2">
+              <span className="w-12 text-sm font-bold tabular text-muted-foreground">{time(m.kickoff)}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-semibold">
+                {m.home.name} – {m.away.name}
+              </span>
+              {m.best_pick && (
+                <span className="shrink-0 text-xs text-muted-foreground">
+                  {m.best_pick.label.split(": ").pop()} <b className="text-foreground">{odds(m.best_pick.odds)}</b>
+                </span>
+              )}
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

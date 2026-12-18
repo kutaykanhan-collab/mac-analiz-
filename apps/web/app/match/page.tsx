@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
 import Loading from "@/app/loading";
+import { FavButton } from "@/components/fav-button";
 import { DistributionChart } from "@/components/match/distribution-chart";
 import { H2H } from "@/components/match/form-panel";
 import { FormCompare, LastFive } from "@/components/match/form-compare";
@@ -36,6 +37,7 @@ function Header({ m, a }: { m: MatchSummary; a: Analysis | null }) {
             </span>
           )}
           {dayLabel(m.kickoff)}
+          <FavButton id={String(m.id)} className="-my-1 -mr-1.5" />
         </span>
       </div>
       <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">

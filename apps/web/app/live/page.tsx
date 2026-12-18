@@ -1,9 +1,10 @@
 "use client";
 
-import { Radio, RefreshCw } from "lucide-react";
+import { Bell, BellOff, Flame, Radio, RefreshCw } from "lucide-react";
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
+import { FavButton } from "@/components/fav-button";
 import { Alert } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,8 @@ import {
   type LiveMatch,
   sofascoreAvailable,
 } from "@/lib/live/sources";
+import { useFavs } from "@/lib/favorites";
+import { type Momentum, momentum, type Snap, snap } from "@/lib/live/momentum";
 import type { MatchSummary } from "@/lib/types";
 import { cn, pct, todayIso } from "@/lib/utils";
 
@@ -36,6 +39,22 @@ export default function LivePage() {
   const [q, setQ] = useState("");
   const [sources, setSources] = useState<string[]>([]);
   const stats = useRef(new Map<string, LiveMatch["stats"]>());
+  const hist = useRef(new Map<string, Snap[]>());
+  const [moms, setMoms] = useState<Map<string, Momentum>>(new Map());
+  const [goals, setGoals] = useState<{ id: string; text: string; t: number }[]>([]);
+  const [notif, setNotif] = useState(false);
+  const favs = useFavs();
+  const favRef = useRef<string[]>([]);
+  favRef.current = favs;
+  const notifRef = useRef(false);
+  notifRef.current = notif;
+  useEffect(() => {
+    try {
+      setNotif(typeof Notification !== "undefined" && Notification.permission === "granted" && localStorage.getItem("canli-bildirim") === "1");
+    } catch {
+      /* yok say */
+    }
+  }, []);
   const lastStats = useRef(0);
 
   // Ayarlar (geri testle bulunan) ve günün maç öncesi analizleri
@@ -99,6 +118,32 @@ export default function LivePage() {
         const st = stats.current.get(m.id);
         if (st) m.stats = { ...st, source: ["Maçkolik", ...st.source] };
       }
+      // Momentum ve gol bildirimleri
+      const mm = new Map<string, Momentum>();
+      const newGoals: { id: string; text: string; t: number }[] = [];
+      for (const m of live) {
+        const h = [...(hist.current.get(m.id) ?? []), snap(m)].slice(-60);
+        hist.current.set(m.id, h);
+        const mo = momentum(h);
+        if (mo) {
+          mm.set(m.id, mo);
+          if (mo.goalNow) {
+            const scorer = mo.goalNow === "home" ? m.home : m.away;
+            const text = `GOL! ${scorer} · ${m.home} ${m.gh}-${m.ga} ${m.away} (${m.minuteLabel})`;
+            newGoals.push({ id: m.id, text, t: Date.now() });
+            if (notifRef.current && favRef.current.includes(m.id)) {
+              try {
+                new Notification("Maç Analiz", { body: text, tag: `${m.id}-${m.gh}-${m.ga}` });
+                navigator.vibrate?.(200);
+              } catch {
+                /* bildirim desteklenmiyor */
+              }
+            }
+          }
+        }
+      }
+      setMoms(mm);
+      if (newGoals.length) setGoals((g) => [...newGoals, ...g].slice(0, 6));
       setMatches(live);
       setUpdated(new Date());
       setError(null);
@@ -123,8 +168,35 @@ export default function LivePage() {
     return matches
       .map((m) => compute(m, pre.get(m.id), P))
       .filter((r) => (!onlyAnalysed || r.hasAnalysis) && (!ql || `${r.m.home} ${r.m.away} ${r.m.competition}`.toLocaleLowerCase("tr").includes(ql)))
-      .sort((a, b) => Number(b.hasAnalysis) - Number(a.hasAnalysis) || b.m.minute - a.m.minute);
-  }, [matches, pre, P, onlyAnalysed, q]);
+      .sort(
+        (a, b) =>
+          Number(favs.includes(b.m.id)) - Number(favs.includes(a.m.id)) ||
+          Number(b.hasAnalysis) - Number(a.hasAnalysis) ||
+          b.m.minute - a.m.minute,
+      );
+  }, [matches, pre, P, onlyAnalysed, q, favs]);
+
+  const toggleNotif = async () => {
+    if (notif) {
+      setNotif(false);
+      try {
+        localStorage.setItem("canli-bildirim", "0");
+      } catch {
+        /* yok say */
+      }
+      return;
+    }
+    if (typeof Notification === "undefined") return;
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") {
+      setNotif(true);
+      try {
+        localStorage.setItem("canli-bildirim", "1");
+      } catch {
+        /* yok say */
+      }
+    }
+  };
 
   return (
     <div className="space-y-4">
@@ -143,6 +215,10 @@ export default function LivePage() {
           <Button variant={onlyAnalysed ? "default" : "outline"} size="sm" onClick={() => setOnlyAnalysed((x) => !x)}>
             Analizli maçlar
           </Button>
+          <Button variant={notif ? "default" : "outline"} size="sm" onClick={toggleNotif}>
+            {notif ? <Bell className="mr-1 h-4 w-4" /> : <BellOff className="mr-1 h-4 w-4" />}
+            Gol bildirimi
+          </Button>
           <Button variant="ghost" size="icon" onClick={refresh} aria-label="Yenile" disabled={busy}>
             <RefreshCw className={cn("h-4 w-4", busy && "animate-spin")} />
           </Button>
@@ -150,6 +226,20 @@ export default function LivePage() {
       </div>
 
       {error && <Alert tone="error" title="Canlı veri alınamadı">{error}</Alert>}
+      {notif && (
+        <p className="text-xs text-muted-foreground">
+          Yıldızladığın maçlarda gol olunca bildirim gelir ({favs.length} favori). Bildirimler bu sayfa açıkken çalışır.
+        </p>
+      )}
+      {goals.length > 0 && (
+        <ul className="space-y-1">
+          {goals.map((g) => (
+            <li key={g.t + g.id} className="rounded-xl bg-win/10 px-3 py-2 text-sm font-semibold text-win">
+              {g.text}
+            </li>
+          ))}
+        </ul>
+      )}
       <Alert title="Nasıl okunur?">
         Olasılıklar maç öncesi beklentiden başlar; dakika, skor, kırmızı kart ve (varsa) şut/xG temposuyla güncellenir. Canlı iddaa
         oranı alınamadığı için &quot;adil oran&quot; gösterilir: oynayacağın oran bunun belirgin üstünde değilse değer yoktur. Canlı
@@ -159,15 +249,16 @@ export default function LivePage() {
 
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {rows.map((r) => (
-          <LiveCard key={r.m.id} r={r} />
+          <LiveCard key={r.m.id} r={r} mo={moms.get(r.m.id)} />
         ))}
       </div>
     </div>
   );
 }
 
-function LiveCard({ r }: { r: Row }) {
+function LiveCard({ r, mo }: { r: Row; mo?: Momentum }) {
   const { m, out } = r;
+  const hot = out.p_next10 >= 0.3 || (mo?.label && mo.label !== "Karşılıklı tempo" && mo.home + mo.away >= 6);
   const hl = highlights(r);
   const st = m.stats;
   return (
@@ -175,7 +266,15 @@ function LiveCard({ r }: { r: Row }) {
       <CardHeader className="pb-1">
         <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span className="truncate">{m.competition}</span>
-          <Badge tone={m.status === "HT" ? "muted" : "bad"}>{m.minuteLabel}</Badge>
+          <span className="flex items-center gap-1">
+            {hot && (
+              <span className="flex items-center gap-0.5 rounded-full bg-high/15 px-2 py-0.5 font-semibold text-high">
+                <Flame className="h-3 w-3" /> Gol kokusu
+              </span>
+            )}
+            <Badge tone={m.status === "HT" ? "muted" : "bad"}>{m.minuteLabel}</Badge>
+            <FavButton id={m.id} className="-mr-1.5" />
+          </span>
         </div>
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1 text-center">
           <p className="truncate font-semibold">
@@ -198,6 +297,19 @@ function LiveCard({ r }: { r: Row }) {
             {st.shots && <Stat label="Şut" v={[String(st.shots[0]), String(st.shots[1])]} />}
             {st.sot && <Stat label="İsabetli" v={[String(st.sot[0]), String(st.sot[1])]} />}
             {st.possession && !st.xg && <Stat label="Topa sahip" v={[`%${Math.round(st.possession[0])}`, `%${Math.round(st.possession[1])}`]} />}
+          </div>
+        )}
+
+        {mo && mo.home + mo.away > 0 && (
+          <div>
+            <div className="mb-1 flex justify-between text-[11px] text-muted-foreground">
+              <span>Son 10 dk baskı</span>
+              {mo.label && <span className="font-semibold text-foreground">{mo.label}</span>}
+            </div>
+            <div className="flex h-2 overflow-hidden rounded-full bg-muted">
+              <div className="bg-primary" style={{ width: `${mo.share * 100}%` }} />
+              <div className="bg-sky-500" style={{ width: `${(1 - mo.share) * 100}%` }} />
+            </div>
           </div>
         )}
 
