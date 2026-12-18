@@ -51,6 +51,7 @@ def run(archive: Path, results_dir: Path, csv_dir: Path | None, params: ModelPar
     legs_rows: list[dict] = []
     coupon_rows: list[dict] = []
     system_rows: list[dict] = []
+    plan_rows: list[dict] = []
     days = sorted(archive.glob("mackolik_*.json"))
     for p in days:
         d = date.fromisoformat(p.stem.split("_", 1)[1])
@@ -105,6 +106,21 @@ def run(archive: Path, results_dir: Path, csv_dir: Path | None, params: ModelPar
                                 "legs": [{"market": l.market, "sel": l.selection, "line": l.line, "p": l.p,
                                           "strength": l.strength, "est": l.odds_estimated, "o": o.value}
                                          for l, o in zip(c.legs, outs, strict=True)]})
+        for pl in out.plans:
+            steps = []
+            for stp in pl["steps"]:
+                outs = []
+                for lg in stp["legs"]:
+                    class _L:  # result_for, Leg benzeri nesne bekler
+                        fixture_id = lg["match_id"]
+                        market = lg["market"]
+                    outs.append(settle_leg(lg["market"], lg["selection"], lg["line"], result_for(_L)))
+                st, _ = settle_coupon(outs, [lg["odds"] for lg in stp["legs"]])
+                steps.append({"o": st.value, "odds": stp["odds"], "p": stp["p"], "strength": stp["strength"],
+                              "est": stp["estimated"], "markets": [lg["market"] for lg in stp["legs"]]})
+            plan_rows.append({"day": d.isoformat(), "key": pl["key"], "conf": pl["confidence"],
+                              "p_complete": pl["p_complete"], "total_odds": pl["total_odds"],
+                              "bank_frac": pl["bank_frac"], "steps": steps})
         for sc in out.systems:
             outs = [settle_leg(l.market, l.selection, l.line, by_id.get(l.fixture_id)).value for l in sc.legs]
             st, ret = settle_system([l.odds for l in sc.legs], outs, sc.sizes)
@@ -115,7 +131,8 @@ def run(archive: Path, results_dir: Path, csv_dir: Path | None, params: ModelPar
 
     report = {"logloss": {k: {"n": int(v[3]), "market": round(v[0] / v[3], 4), "model": round(v[1] / v[3], 4),
                               "final": round(v[2] / v[3], 4)} for k, v in sorted(scores.items()) if v[3]},
-              "strategies": {}, "systems": {}, "legs": legs_rows, "coupons": coupon_rows}
+              "strategies": {}, "systems": {}, "legs": legs_rows, "coupons": coupon_rows,
+              "plans": plan_rows, "plan_summary": plan_summary(plan_rows)}
     by_k: dict[str, list[dict]] = defaultdict(list)
     for r in system_rows:
         if r["return"] is not None:
@@ -142,6 +159,44 @@ def run(archive: Path, results_dir: Path, csv_dir: Path | None, params: ModelPar
     return report
 
 
+def plan_summary(rows: list[dict]) -> dict:
+    """Plan türü başına: tamamlanma (gerçek/beklenen), adım isabeti (gerçek/beklenen), 100 birimin dönüşü."""
+    out: dict[str, dict] = {}
+    for key in sorted({r["key"] for r in rows}):
+        lst = [r for r in rows if r["key"] == key]
+        done, ret, exp_c, comp = 0, 0.0, 0.0, 0
+        st_n = st_w = 0
+        st_p = 0.0
+        for r in lst:
+            bal, banked, ok, settled = 100.0, 0.0, True, True
+            for s in r["steps"]:
+                if s["o"] == "pending":
+                    settled = False
+                    break
+                if s["o"] == "void":
+                    continue
+                st_n += 1
+                st_p += s["p"]
+                if s["o"] == "lost":
+                    bal, ok = 0.0, False
+                    break
+                st_w += 1
+                profit = bal * (s["odds"] - 1)
+                banked += profit * r["bank_frac"]
+                bal += profit * (1 - r["bank_frac"])
+            if not settled:
+                continue
+            done += 1
+            ret += bal + banked
+            exp_c += r["p_complete"]
+            comp += ok
+        out[key] = {"n": done, "completed": comp, "expected_completed": round(exp_c, 1),
+                    "roi": round(ret / (100 * done) - 1, 3) if done else None,
+                    "step_n": st_n, "step_hit": round(st_w / st_n, 3) if st_n else None,
+                    "step_expected": round(st_p / st_n, 3) if st_n else None}
+    return out
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--archive", type=Path, required=True)
@@ -150,7 +205,8 @@ def main() -> None:
     ap.add_argument("--out", type=Path)
     a = ap.parse_args()
     rep = run(a.archive, a.results, a.csv_dir, ModelParams())
-    print(json.dumps({k: v for k, v in rep.items() if k in ("logloss", "strategies", "systems")}, ensure_ascii=False, indent=1))
+    keys = ("logloss", "strategies", "systems", "plan_summary")
+    print(json.dumps({k: v for k, v in rep.items() if k in keys}, ensure_ascii=False, indent=1))
     if a.out:
         a.out.write_text(json.dumps(rep, ensure_ascii=False))
 
