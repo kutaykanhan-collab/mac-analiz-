@@ -31,3 +31,9 @@ Araştırma bölümleri "bilgi amaçlı" rehbere taşındı. Öncelik: gerçek m
 | C | Planları geçmiş verilerle geri test: gerçekte kaç zincir tamamlanırdı, eşikleri ayarla | |
 | D | Farklı kombin kuponları: korner+gol, kart+sonuç, iki maç kombinleri; güven seviyeleriyle | |
 | E | Sistem kuponlarına güven seviyesi ve canlı takip | |
+
+## Sıra (03:51, kullanıcı isteği)
+
+1. Planların geri testi (C) — çalışıyor, bitince eşikler ayarlanacak.
+2. Eski plandaki 3–11 sırayla: oran hareketi → CLV → kalibrasyon grafiği → sürpriz alarmı → kendi kuponunu yap → takım sayfası → lig eğilimleri → canlı momentum/alarm → PWA + favoriler.
+3. Bunlar bitince derin araştırma turları (yeni model/özellik fikirleri).
