@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 
 import Loading from "@/app/loading";
 import { KellyCard, StakingSimulator } from "@/components/kasa/simulator";
+import { BacktestNote } from "@/components/plans/backtest-note";
 import { LiveAdd } from "@/components/plans/live-add";
 import { PlanCard, useLivePlans } from "@/components/plans/plan-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -164,6 +165,8 @@ export default function KasaPage() {
       {!res.loading && (
         <LiveAdd plans={plans} />
       )}
+
+      <BacktestNote />
 
       {(perf.length > 0 || hist.length > 0) && (
         <Card>

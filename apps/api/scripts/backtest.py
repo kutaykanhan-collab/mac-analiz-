@@ -203,8 +203,10 @@ def main() -> None:
     ap.add_argument("--results", type=Path, required=True)
     ap.add_argument("--csv-dir", type=Path)
     ap.add_argument("--out", type=Path)
+    ap.add_argument("--start", type=date.fromisoformat)
+    ap.add_argument("--end", type=date.fromisoformat)
     a = ap.parse_args()
-    rep = run(a.archive, a.results, a.csv_dir, ModelParams())
+    rep = run(a.archive, a.results, a.csv_dir, ModelParams(), a.start, a.end)
     keys = ("logloss", "strategies", "systems", "plan_summary")
     print(json.dumps({k: v for k, v in rep.items() if k in keys}, ensure_ascii=False, indent=1))
     if a.out:
