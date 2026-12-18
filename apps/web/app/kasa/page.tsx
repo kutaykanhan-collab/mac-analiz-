@@ -1,140 +1,16 @@
 "use client";
 
-import { CheckCircle2, Circle, Clock3, Layers, Link2, XCircle } from "lucide-react";
-import Link from "next/link";
 import { useMemo, useState } from "react";
 
 import Loading from "@/app/loading";
 import { KellyCard, StakingSimulator } from "@/components/kasa/simulator";
+import { PlanCard, useLivePlans } from "@/components/plans/plan-card";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { plan } from "@/lib/bankroll";
-import { loadRolling, matchHref, useLoad } from "@/lib/data";
-import type { RollingChain, RollingRun, RollingStep } from "@/lib/types";
+import { loadPlans, useLoad } from "@/lib/data";
 import { cn, odds, pct } from "@/lib/utils";
 
 const tl = (x: number) => `${x.toLocaleString("tr-TR", { maximumFractionDigits: 0 })} ₺`;
-
-function StepIcon({ o }: { o: RollingStep["outcome"] }) {
-  if (o === "won") return <CheckCircle2 className="h-5 w-5 text-win" />;
-  if (o === "lost") return <XCircle className="h-5 w-5 text-loss" />;
-  if (o === "void") return <Circle className="h-5 w-5 text-muted-foreground" />;
-  return <Clock3 className="h-5 w-5 text-mid" />;
-}
-
-function Ladder({ run, chain }: { run: RollingRun; chain: RollingChain }) {
-  const slots = Array.from({ length: chain.target_steps }, (_, i) => run.steps[i]);
-  return (
-    <ol className="space-y-2">
-      {slots.map((s, i) =>
-        s ? (
-          <li key={i} className="rounded-xl border bg-background/60 p-3">
-            <div className="flex items-center gap-3">
-              <StepIcon o={s.outcome} />
-              <div className="min-w-0 flex-1">
-                <Link href={matchHref(s.match_id)} className="block truncate text-sm font-semibold hover:underline">
-                  {s.home} – {s.away}
-                </Link>
-                <div className="truncate text-xs text-muted-foreground">
-                  {s.day.slice(8, 10)}.{s.day.slice(5, 7)} · {s.label}
-                </div>
-              </div>
-              <div className="text-right">
-                <div className="text-base font-extrabold tabular">{odds(s.odds)}</div>
-                <div className="text-[11px] text-muted-foreground">%{Math.round(s.p * 100)}</div>
-              </div>
-            </div>
-            {s.outcome === "pending" && s.reasons.length > 0 && (
-              <ul className="mt-2 space-y-0.5 pl-8 text-xs text-muted-foreground">
-                {s.reasons.slice(0, 2).map((r) => (
-                  <li key={r}>✓ {r}</li>
-                ))}
-              </ul>
-            )}
-          </li>
-        ) : (
-          <li key={i} className="flex items-center gap-3 rounded-xl border border-dashed p-3 text-sm text-muted-foreground">
-            <Circle className="h-5 w-5" /> {i + 1}. adım — önceki adım tutarsa ertesi gün seçilir
-          </li>
-        ),
-      )}
-    </ol>
-  );
-}
-
-function ChainCard({ c }: { c: RollingChain }) {
-  const run = c.active;
-  const Icon = c.bank_frac > 0 ? Layers : Link2;
-  return (
-    <Card className="overflow-hidden">
-      <div className={cn("h-1.5", c.bank_frac > 0 ? "bg-cyan" : "bg-primary")} />
-      <CardHeader className="pb-3">
-        <CardTitle className="flex items-center gap-2 text-lg">
-          <Icon className="h-5 w-5" /> {c.name}
-        </CardTitle>
-        <CardDescription>
-          {c.bank_frac > 0
-            ? `Her kazançta kârın %${Math.round(c.bank_frac * 100)}'i kasaya ayrılır, kalanı devreder. Zincir koparsa kasadaki para kalır.`
-            : "Kazanınca bütün dönüş ertesi günün seçimine yatırılır. Tek kayıpta zincir biter."}{" "}
-          Hedef {c.target_steps} adım, başlangıç {tl(c.stake)}.
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {run ? (
-          <>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <Stat label="Masada" value={tl(run.balance)} />
-              <Stat label="Kasada" value={tl(run.banked)} />
-              <Stat label="Adım" value={`${run.steps.filter((s) => s.outcome === "won").length}/${c.target_steps}`} />
-            </div>
-            <Ladder run={run} chain={c} />
-          </>
-        ) : (
-          <p className="rounded-xl bg-muted/60 p-3 text-sm text-muted-foreground">
-            Şu an aktif zincir yok. Günün analizinde 1.40–1.85 oran aralığında, olasılığı en az %60 olan güçlü bir seçim
-            çıktığında yeni zincir başlar.
-          </p>
-        )}
-        <div className="rounded-xl bg-muted/50 p-3 text-xs leading-relaxed text-muted-foreground">
-          Geçmiş adımlara göre (ort. oran {odds(c.projection.odds)}, olasılık %{Math.round(c.projection.p * 100)}) zincirin
-          tamamlanma ihtimali <b className="text-foreground">{pct(c.projection.p_complete, 1)}</b>, kâra geçme ihtimali{" "}
-          <b className="text-foreground">{pct(c.projection.p_profit, 1)}</b>. {tl(c.stake)} için beklenen dönüş{" "}
-          {tl(c.projection.expected_return)}.
-        </div>
-        {c.stats.runs > 0 && (
-          <div className="text-xs text-muted-foreground">
-            Biten {c.stats.runs} zincir: {c.stats.completed} tamamlandı · yatırılan {tl(c.stats.staked)} · dönen{" "}
-            {tl(c.stats.returned)} · adım isabeti {c.stats.steps_won}/{c.stats.steps_settled}
-          </div>
-        )}
-        {c.history.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {c.history.map((r) => (
-              <span
-                key={r.id}
-                title={`${r.start}: ${r.steps.length} adım`}
-                className={cn(
-                  "rounded-full px-2 py-0.5 text-[11px] font-semibold",
-                  r.status === "completed" ? "bg-win/15 text-win" : "bg-loss/10 text-loss",
-                )}
-              >
-                {r.start.slice(8, 10)}.{r.start.slice(5, 7)} {r.final !== null ? tl(r.final) : ""}
-              </span>
-            ))}
-          </div>
-        )}
-      </CardContent>
-    </Card>
-  );
-}
-
-function Stat({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="rounded-xl bg-muted/60 px-2 py-2">
-      <div className="text-[11px] text-muted-foreground">{label}</div>
-      <div className="text-base font-extrabold tabular">{value}</div>
-    </div>
-  );
-}
 
 function Num({ label, value, onChange, step, min, max }: { label: string; value: number; onChange: (v: number) => void; step: number; min: number; max: number }) {
   return (
@@ -240,31 +116,122 @@ function Calculator() {
 }
 
 export default function KasaPage() {
-  const res = useLoad(() => loadRolling(), []);
+  const res = useLoad(() => loadPlans(), []);
+  const plans = res.data?.today ?? [];
+  const [sel, setSel] = useState<string | null>(null);
+  const live = useLivePlans(plans);
+  const cur = plans.find((p) => p.key === sel) ?? plans[0];
+  const perf = res.data?.performance ?? [];
+  const hist = res.data?.history ?? [];
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Kasa planları</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Günün planları</h1>
         <p className="text-sm text-muted-foreground">
-          Rolling ve piramit, her gün tek bir güçlü seçimle ilerleyen zincirlerdir. Sistem her gün uygun seçimi kendisi
-          seçer ve sonucunu işler.
+          Her plan gün içinde art arda oynanan adımlardır: bir adımın maçı bitmeden sonraki başlamaz. Maçlar oynanırken
+          adımlar canlı takip edilir.
         </p>
       </div>
       {res.loading ? (
         <Loading />
+      ) : plans.length === 0 ? (
+        <p className="rounded-2xl bg-muted/60 p-4 text-sm text-muted-foreground">
+          Bugün için plan yok. Planlar sabahki analizde, günün maçları arasında zamanlaması uyan güçlü seçimler varsa
+          üretilir.
+        </p>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {(res.data?.chains ?? []).map((c) => (
-            <ChainCard key={c.key} c={c} />
-          ))}
-          {!res.data?.chains?.length && (
-            <p className="text-sm text-muted-foreground">Zincirler bir sonraki günlük analizde başlayacak.</p>
-          )}
-        </div>
+        <>
+          <div className="flex gap-1 rounded-full bg-muted p-1 text-sm font-semibold">
+            {plans.map((p) => (
+              <button
+                key={p.key}
+                type="button"
+                onClick={() => setSel(p.key)}
+                className={cn(
+                  "flex-1 rounded-full px-3 py-2",
+                  cur?.key === p.key ? "bg-card shadow-soft" : "text-muted-foreground",
+                )}
+              >
+                {p.short}
+                <span className="ml-1.5 tabular text-muted-foreground">{odds(p.total_odds)}</span>
+              </button>
+            ))}
+          </div>
+          {cur && <PlanCard plan={cur} live={live} />}
+        </>
       )}
-      <Calculator />
-      <StakingSimulator />
-      <KellyCard />
+
+      {(perf.length > 0 || hist.length > 0) && (
+        <Card>
+          <CardHeader className="pb-3">
+            <CardTitle className="text-lg">Planların geçmişi</CardTitle>
+            <CardDescription>Son 60 gün. Dönüş: 100 birimle başlanan planın sonunda kalan.</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {perf.length > 0 && (
+              <table className="w-full text-sm tabular">
+                <thead className="text-xs text-muted-foreground">
+                  <tr className="border-b">
+                    <th className="py-2 text-left font-normal">Plan</th>
+                    <th className="text-right font-normal">Biten</th>
+                    <th className="text-right font-normal">Tamamlanan</th>
+                    <th className="text-right font-normal">Beklenen</th>
+                    <th className="text-right font-normal">ROI</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {perf.map((r) => (
+                    <tr key={r.key} className="border-b last:border-0">
+                      <td className="py-2 font-semibold">{r.name}</td>
+                      <td className="text-right">{r.settled}</td>
+                      <td className="text-right">{r.completed}</td>
+                      <td className="text-right text-muted-foreground">
+                        {r.expected_complete !== null ? (r.expected_complete * r.settled).toFixed(1) : "–"}
+                      </td>
+                      <td className={cn("text-right font-semibold", (r.roi ?? 0) >= 0 ? "text-win" : "text-loss")}>
+                        {r.roi === null ? "–" : `${r.roi >= 0 ? "+" : ""}${Math.round(r.roi * 100)}%`}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <div className="flex flex-wrap gap-1.5">
+              {hist.slice(0, 30).map((p) => (
+                <span
+                  key={p.id}
+                  title={`${p.name}: ${p.steps.map((s) => s.outcome).join(", ")}`}
+                  className={cn(
+                    "rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                    p.status === "won" ? "bg-win/15 text-win" : p.status === "lost" ? "bg-loss/10 text-loss" : "bg-muted text-muted-foreground",
+                  )}
+                >
+                  {p.day.slice(8, 10)}.{p.day.slice(5, 7)} {p.short} {p.steps.filter((s) => s.outcome === "won").length}/{p.steps.length}
+                </span>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <details className="group rounded-3xl border bg-card p-4 shadow-soft">
+        <summary className="cursor-pointer list-none">
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="text-lg font-bold">Kasa yönetimi rehberi</div>
+              <div className="text-sm text-muted-foreground">
+                Bilgi amaçlı: rolling ve piramit hesaplayıcı, stake yöntemleri simülatörü, Kelly.
+              </div>
+            </div>
+            <span className="text-2xl text-muted-foreground transition-transform group-open:rotate-45">+</span>
+          </div>
+        </summary>
+        <div className="mt-4 space-y-4">
+          <Calculator />
+          <StakingSimulator />
+          <KellyCard />
+        </div>
+      </details>
     </div>
   );
 }

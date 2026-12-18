@@ -342,3 +342,81 @@ export interface RollingChain {
 export interface RollingData {
   chains: RollingChain[];
 }
+
+// ---- Gün içi planlar (rolling / piramit / paroli)
+export interface PlanLeg {
+  match_id: string;
+  home: string;
+  away: string;
+  kickoff: string;
+  market: string;
+  selection: string;
+  line: number | null;
+  label: string;
+  odds: number;
+  odds_estimated: boolean;
+  p: number;
+  strength: number;
+  family: string;
+  reasons: string[];
+  against: string[];
+  outcome: "pending" | "won" | "lost" | "void";
+}
+
+export interface PlanStep {
+  step: number;
+  match_id: string;
+  home: string;
+  away: string;
+  competition: string;
+  kickoff: string;
+  odds: number;
+  p: number;
+  strength: number;
+  estimated: boolean;
+  exp: [number, number] | null;
+  legs: PlanLeg[];
+  outcome: "pending" | "won" | "lost" | "void";
+}
+
+export interface DayPlan {
+  id: string;
+  day: string;
+  key: "rolling" | "piramit" | "paroli" | string;
+  name: string;
+  short: string;
+  description: string;
+  rules: string[];
+  bank_frac: number;
+  stake_pct: number;
+  confidence: "yuksek" | "orta" | "dusuk";
+  confidence_label: string;
+  total_odds: number;
+  p_complete: number;
+  expected_return: number;
+  p_profit: number;
+  max_return: number;
+  ladder: { step: number; on_table: number; banked: number; reach: number }[];
+  status: "pending" | "won" | "lost";
+  steps_won?: number;
+  settled_return?: number;
+  steps: PlanStep[];
+}
+
+export interface PlanPerformance {
+  key: string;
+  name: string;
+  plans: number;
+  settled: number;
+  completed: number;
+  expected_complete: number | null;
+  avg_steps_won: number | null;
+  roi: number | null;
+}
+
+export interface PlansData {
+  day: string;
+  today: DayPlan[];
+  history: DayPlan[];
+  performance: PlanPerformance[];
+}

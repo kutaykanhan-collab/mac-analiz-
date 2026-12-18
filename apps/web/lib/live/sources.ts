@@ -82,7 +82,7 @@ function parseMinute(text: string): number {
   return m ? Math.min(Number(m[1]), 90) : 0;
 }
 
-export async function fetchMackolik(signal?: AbortSignal): Promise<LiveMatch[]> {
+export async function fetchMackolik(signal?: AbortSignal, includeFinished = false): Promise<LiveMatch[]> {
   const r = await fetch(MK, { cache: "no-store", signal });
   if (!r.ok) throw new Error(`Maçkolik ${r.status}`);
   const d = (await r.json()) as { m?: unknown[][] };
@@ -91,7 +91,7 @@ export async function fetchMackolik(signal?: AbortSignal): Promise<LiveMatch[]> 
     if (!Array.isArray(m) || m.length < 37 || m[23] !== 1) continue; // yalnızca futbol
     const code = num(m[5]);
     const status = code === 1 ? "1H" : code === 2 ? "HT" : code === 3 ? "2H" : code === 5 || code === 6 ? "ET" : code === 4 ? "FT" : code === 0 ? "NS" : "OTHER";
-    if (!["1H", "HT", "2H"].includes(status)) continue;
+    if (!["1H", "HT", "2H"].includes(status) && !(includeFinished && status === "FT")) continue;
     const det = (m[15] ?? {}) as Record<string, unknown>;
     const info = (m[36] ?? []) as unknown[];
     const minute = status === "HT" ? 45 : parseMinute(String(m[6]));

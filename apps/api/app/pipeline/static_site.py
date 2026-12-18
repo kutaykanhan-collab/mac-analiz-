@@ -93,6 +93,21 @@ class Store:
     def save_systems(self, d: date, systems: list[dict]) -> None:
         _dump(self.root / "systems" / f"{d.isoformat()}.json", systems)
 
+    def plans(self, d: date) -> list[dict] | None:
+        return _load(self.root / "plans" / f"{d.isoformat()}.json")
+
+    def save_plans(self, d: date, plans: list[dict]) -> None:
+        _dump(self.root / "plans" / f"{d.isoformat()}.json", plans)
+
+    def plan_days(self) -> list[date]:
+        out = []
+        for p in (self.root / "plans").glob("*.json"):
+            try:
+                out.append(date.fromisoformat(p.stem))
+            except ValueError:
+                pass
+        return sorted(out)
+
     def rolling(self) -> dict:
         return _load(self.root / "rolling" / "chains.json", None) or {"chains": []}
 
@@ -259,6 +274,28 @@ def settle_all(store: Store, today: date, detailed: list[Result], name_maps: dic
             changed |= ch
         if changed:
             store.save_systems(d, ss)
+    # Gün içi planlar (rolling / piramit / paroli)
+    for d in store.plan_days():
+        if d < today - timedelta(days=60):
+            continue
+        ps = store.plans(d) or []
+        changed = False
+        for pl in ps:
+            if pl["status"] != "pending":
+                continue
+            for stp in pl["steps"]:
+                if stp["outcome"] != "pending":
+                    continue
+                outs, ch = settle_legs(stp["legs"], d)
+                changed |= ch
+                st, _ = settle_coupon(outs, [lg["odds"] for lg in stp["legs"]])
+                if st != Outcome.pending:
+                    stp["outcome"] = st.value
+                    changed = True
+            if settle_plan(pl):
+                changed = True
+        if changed:
+            store.save_plans(d, ps)
     # Kasa planı zincirleri
     state = store.rolling()
     changed = False
@@ -301,6 +338,50 @@ ROLLING_CHAINS = [
     {"key": "zincir", "name": "Zincir (rolling)", "bank_frac": 0.0, "target_steps": 5, "stake": 100.0},
     {"key": "piramit", "name": "Piramit (kârın yarısı kasaya)", "bank_frac": 0.5, "target_steps": 5, "stake": 100.0},
 ]
+
+
+def settle_plan(pl: dict) -> bool:
+    """Adım sonuçlarından planın durumunu ve 100 birimlik dönüşünü hesaplar."""
+    bal, banked = 100.0, 0.0
+    status = "pending"
+    reached = 0
+    for stp in pl["steps"]:
+        o = stp["outcome"]
+        if o == "pending":
+            break
+        if o == "lost":
+            bal, status = 0.0, "lost"
+            break
+        if o == "won":
+            profit = bal * (stp["odds"] - 1)
+            banked += profit * pl["bank_frac"]
+            bal += profit * (1 - pl["bank_frac"])
+        reached += 1
+    else:
+        status = "won"
+    if status == "pending":
+        return False
+    pl.update(status=status, steps_won=sum(1 for x in pl["steps"] if x["outcome"] == "won"),
+              settled_return=round(bal + banked, 2))
+    return True
+
+
+def plan_performance(store: Store, today: date, days: int = 60) -> list[dict]:
+    by: dict[str, list[dict]] = defaultdict(list)
+    for d in store.plan_days():
+        if d >= today - timedelta(days=days):
+            for pl in store.plans(d) or []:
+                by[pl["key"]].append(pl)
+    out = []
+    for key, lst in by.items():
+        done = [x for x in lst if x["status"] != "pending"]
+        n = len(done)
+        out.append({"key": key, "name": lst[0]["name"], "plans": len(lst), "settled": n,
+                    "completed": sum(1 for x in done if x["status"] == "won"),
+                    "expected_complete": round(sum(x["p_complete"] for x in done) / n, 4) if n else None,
+                    "avg_steps_won": round(sum(x.get("steps_won", 0) for x in done) / n, 2) if n else None,
+                    "roi": round(sum(x["settled_return"] for x in done) / (100 * n) - 1, 4) if n else None})
+    return out
 
 
 def _advance_run(run: dict, ch: dict) -> None:
@@ -492,9 +573,10 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
     _dump(pred_path, list(preds.values()))
 
     settle = settle_all(store, today, detailed, out.name_map)
-    rolling_state = update_rolling(store, today, coupons,
-                                   (datetime.combine(today, datetime.min.time(), TZ) if offline_archive
-                                    else datetime.now(TZ)).isoformat())
+    # Gün içi planlar günde bir kez (ilk uygun çalıştırmada) üretilir
+    if not store.plans(today) and out.plans:
+        store.save_plans(today, [{**pl, "day": today.isoformat(), "id": f"{pl['key']}-{today.isoformat()}"}
+                                 for pl in out.plans])
 
     # ---- site verisi
     sdata = site_dir / "data"
@@ -527,7 +609,13 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
         sys_archive.extend(store.systems(d) or [])
     _dump(sdata / "systems.json", sys_archive)
     _dump(sdata / "performance.json", performance(store, today))
-    _dump(sdata / "rolling.json", rolling_site(store.rolling() or rolling_state))
+    hist = []
+    for d in reversed(store.plan_days()):
+        if d >= today or d < today - timedelta(days=30):
+            continue
+        hist.extend(store.plans(d) or [])
+    _dump(sdata / "plans.json", {"day": today.isoformat(), "today": store.plans(today) or [], "history": hist,
+                                 "performance": plan_performance(store, today)})
     meta = {"generated_at": datetime.now(TZ).isoformat(timespec="minutes"), "today": today.isoformat(),
             "days": [d.isoformat() for d in store.coupon_days()][-120:], "stats": out.stats, "settle": settle,
             "model_version": params.version}

@@ -12,7 +12,7 @@ const ALL_NAV = [
   { href: "/", label: "Bugün", icon: Home },
   { href: "/live", label: "Canlı", icon: Radio },
   { href: "/matches", label: "Maçlar", icon: ListOrdered },
-  { href: "/kasa", label: "Kasa", icon: Wallet },
+  { href: "/kasa", label: "Planlar", icon: Wallet },
   { href: "/archive", label: "Arşiv", icon: Archive },
   { href: "/performance", label: "Performans", icon: BarChart3 },
   { href: "/admin", label: "Admin", icon: Settings },

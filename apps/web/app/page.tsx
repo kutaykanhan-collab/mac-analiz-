@@ -13,7 +13,8 @@ import { SystemCard } from "@/components/system-card";
 import { UpdatedAt } from "@/components/updated-at";
 import { Alert } from "@/components/ui/alert";
 import { familyOf } from "@/lib/coupon-ui";
-import { loadDay, matchHref, useDefaultDay, useLoad } from "@/lib/data";
+import { PLAN_UI } from "@/components/plans/plan-card";
+import { loadDay, loadPlans, matchHref, useDefaultDay, useLoad } from "@/lib/data";
 import type { CouponOut, MatchSummary } from "@/lib/types";
 import { cn, dayLabel, odds, pct, shiftDay, time } from "@/lib/utils";
 
@@ -82,6 +83,8 @@ function Home() {
             </button>
           </div>
         </div>
+
+        <PlansStrip day={day} />
 
         <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" aria-label="Kupon türü">
           {TABS.map((t) => {
@@ -208,5 +211,34 @@ export default function Page() {
     <PageShell>
       <Home />
     </PageShell>
+  );
+}
+
+/** Günün planlarına (rolling / piramit / paroli) kısa geçiş. */
+function PlansStrip({ day }: { day: string }) {
+  const res = useLoad(() => loadPlans(), []);
+  const plans = res.data?.day === day ? res.data.today : [];
+  if (!plans.length) return null;
+  return (
+    <Link href="/kasa" className="block rounded-3xl border bg-card p-4 shadow-soft transition-shadow hover:shadow-lift">
+      <div className="flex items-center justify-between">
+        <div className="text-[15px] font-bold">Günün planları</div>
+        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+      </div>
+      <div className="mt-3 grid grid-cols-3 gap-2">
+        {plans.map((p) => (
+          <div key={p.key} className="rounded-2xl bg-muted/60 p-2.5">
+            <div className="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+              <span className={cn("h-2 w-2 rounded-full", PLAN_UI[p.key]?.stripe)} />
+              {p.short}
+            </div>
+            <div className="mt-1 text-lg font-extrabold tabular">{odds(p.total_odds)}</div>
+            <div className="text-[11px] text-muted-foreground">
+              {p.steps.length} adım · %{Math.round(p.p_complete * 100)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </Link>
   );
 }

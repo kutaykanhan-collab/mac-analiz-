@@ -21,6 +21,7 @@ from ..analysis.ratings import LinearRatings, PoissonRatings
 from ..analysis.teamstats import ProfileBuilder
 from ..coupons import engine, recommend
 from ..coupons.generator import Coupon, generate
+from ..coupons.plans import build_plans
 from ..coupons.strategies import STRATEGY_BY_KEY
 from ..coupons.systems import SystemCoupon, build_systems
 from .name_match import match_teams
@@ -47,6 +48,7 @@ class DayOutput:
     stats: dict
     name_map: dict[str, str] = field(default_factory=dict)
     systems: list[SystemCoupon] = field(default_factory=list)
+    plans: list[dict] = field(default_factory=list)
 
 
 def build_football_models(inp: DayInput, p: ModelParams) -> FootballModels:
@@ -124,7 +126,13 @@ def run_day(inp: DayInput, params: ModelParams | None = None, now: datetime | No
         "name_matches": len(fm.name_map), "count_models": list(fm.counts),
         "seconds": {"models": round(t1 - t0, 2), "analysis": round(t2 - t1, 2)},
     }
-    return DayOutput(inp.day, analyses, coupons, stats, fm.name_map, systems)
+    try:
+        plans = build_plans(analyses, now=now)
+    except Exception as e:  # planlar ek özellik; hata günlük kuponları düşürmesin
+        log.exception("Plan hatası: %s", e)
+        plans = []
+    stats["plans"] = len(plans)
+    return DayOutput(inp.day, analyses, coupons, stats, fm.name_map, systems, plans)
 
 
 def history_window(day: date, days: int = 400) -> tuple[date, date]:

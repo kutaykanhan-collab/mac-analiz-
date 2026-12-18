@@ -19,3 +19,15 @@ Her 35 dakikada bir tur: araştır → ekle → test → pushla.
 | 10 | Canlı: momentum ve alarm iyileştirmeleri | |
 | 11 | Ana ekrana eklenebilir uygulama (PWA), favori maçlar | |
 | 12 | Gece özeti ve belgeler | |
+
+## Yön değişikliği (03:25, kullanıcı isteği)
+
+Araştırma bölümleri "bilgi amaçlı" rehbere taşındı. Öncelik: gerçek maçlarla oynanabilir planlar ve canlı takip.
+
+| # | Konu | Durum |
+|---|------|-------|
+| A | Gün içi planlar: Rolling, Piramit, Paroli ayrı ayrı; adımlar zaman sırasıyla, güven seviyesi, canlı takip | ✅ 04:05 |
+| B | Canlıdan ekleme: zincir koparsa ya da boşluk varsa canlı maçlardan yüksek ihtimalli devam seçeneği | |
+| C | Planları geçmiş verilerle geri test: gerçekte kaç zincir tamamlanırdı, eşikleri ayarla | |
+| D | Farklı kombin kuponları: korner+gol, kart+sonuç, iki maç kombinleri; güven seviyeleriyle | |
+| E | Sistem kuponlarına güven seviyesi ve canlı takip | |
