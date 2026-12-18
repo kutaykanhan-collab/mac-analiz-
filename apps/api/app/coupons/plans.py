@@ -17,6 +17,7 @@ farklı maçlar kullanmaya çalışır.
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from itertools import combinations
@@ -72,18 +73,37 @@ class Step:
     odds: float
     p: float
     estimated: bool
+    rich: bool = False
 
     @property
     def strength(self) -> float:
         return sum(x.strength for x in self.picks) / len(self.picks)
 
 
+YOUTH = re.compile(r"\b(u ?1[5-9]|u ?2[0-3]|reserves?|rezerv|gençler|youth|kadın|women|bayan)\b", re.I)
+GOAL_MARKETS = {"1X2", "DC", "OU", "BTTS", "DNB"}
+
+
+def playable(a: MatchAnalysis) -> bool:
+    """Planlara yalnızca bültende gerçek oranı olan, alt yaş/rezerv/kadın olmayan maçlar girer."""
+    fx = a.fixture
+    if not any(o.market == "1X2" for o in fx.odds):
+        return False
+    text = f"{fx.home} {fx.away} {fx.competition_name or ''}"
+    return not YOUTH.search(text)
+
+
 def _steps_for(a: MatchAnalysis, pool: list[Pick], spec: PlanSpec) -> list[Step]:
     out = []
-    ok = [x for x in pool if x.strength >= spec.min_strength and x.p >= 0.5]
+    if not playable(a):
+        return out
+    # Gol/sonuç seçimlerinde gerçek iddaa oranı şart; korner/kart/şut oranları bültende olmadığından tahmini
+    ok = [x for x in pool if x.strength >= spec.min_strength and x.p >= 0.5
+          and not (x.market in GOAL_MARKETS and x.odds_estimated)]
     for x in ok:
         if spec.lo <= x.odds <= spec.hi and x.p >= spec.min_p:
-            out.append(Step(a.fixture.external_id, a.fixture.kickoff, [x], x.odds, x.p, x.odds_estimated))
+            out.append(Step(a.fixture.external_id, a.fixture.kickoff, [x], x.odds, x.p, x.odds_estimated,
+                            a.data_quality == "rich"))
     # Oranı tek başına düşük kalan güçlü seçimlerden aynı maç ikilisi (ör. 1.5 Üst + 8.5 Korner Üst)
     strong = sorted([x for x in ok if x.odds < spec.lo and x.p >= 0.72], key=lambda x: -x.p)[:6]
     for g in combinations(strong, 2):
@@ -96,13 +116,13 @@ def _steps_for(a: MatchAnalysis, pool: list[Pick], spec: PlanSpec) -> list[Step]
         pj = joint_probability(a, g)
         if pj >= spec.min_p:
             out.append(Step(a.fixture.external_id, a.fixture.kickoff, g, round(o, 2), pj,
-                            any(x.odds_estimated for x in g)))
+                            any(x.odds_estimated for x in g), a.data_quality == "rich"))
     return out
 
 
 def _weight(s: Step) -> float:
-    # Ağırlıklı olarak olasılık; güç göstergesi ve gerçek oran küçük öncelik verir
-    return math.log(s.p) + 0.03 * s.strength - (0.08 if s.estimated else 0.0)
+    # Ağırlıklı olarak olasılık; güç göstergesi, gerçek oran ve zengin veri küçük öncelik verir
+    return math.log(s.p) + 0.03 * s.strength - (0.08 if s.estimated else 0.0) + (0.05 if s.rich else 0.0)
 
 
 def _best_chain(steps: list[Step], spec: PlanSpec) -> list[Step] | None:
