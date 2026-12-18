@@ -464,3 +464,85 @@ export interface AccRow {
   hit: number;
   expected: number;
 }
+
+// ---- Takım ve lig sayfaları
+export interface TeamLast {
+  date: string;
+  venue: "E" | "D";
+  opp: string;
+  gf: number;
+  ga: number;
+  ht: string | null;
+  res: "G" | "B" | "M";
+  competition: string;
+}
+
+export interface FormSummary {
+  n: number;
+  W: number;
+  D: number;
+  L: number;
+  scored: number;
+  conceded: number;
+  points_avg?: number;
+  btts_pct?: number;
+  over25_pct?: number;
+  clean_sheet_pct?: number;
+  corners?: number;
+  shots?: number;
+}
+
+export interface TeamPage {
+  id: string;
+  name: string;
+  competition_key: string;
+  upcoming: { match_id: string; home: string; away: string; kickoff: string; competition: string | null } | null;
+  last: TeamLast[];
+  trends: {
+    over15: number | null;
+    over25: number | null;
+    over35: number | null;
+    btts: number | null;
+    clean_sheet: number | null;
+    failed_to_score: number | null;
+    ht_goals_avg: number | null;
+    n: number;
+  };
+  profile: {
+    overall: Record<string, number | null>;
+    venue: Record<string, number | null>;
+  } | null;
+  overall: FormSummary | null;
+  home: FormSummary | null;
+  away: FormSummary | null;
+}
+
+export interface LeagueRow {
+  id: string;
+  name: string;
+  p: number;
+  w: number;
+  d: number;
+  l: number;
+  gf: number;
+  ga: number;
+  pts: number;
+}
+
+export interface LeagueTrend {
+  key: string;
+  name: string;
+  n: number;
+  since: string;
+  today: number;
+  avg_goals: number;
+  over15: number | null;
+  over25: number | null;
+  over35: number | null;
+  btts: number | null;
+  home_win: number | null;
+  draw: number | null;
+  away_win: number | null;
+  ht_goals_avg: number | null;
+  table: LeagueRow[];
+}

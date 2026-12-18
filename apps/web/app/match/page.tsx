@@ -16,7 +16,7 @@ import { PageShell } from "@/components/page-shell";
 import { Alert } from "@/components/ui/alert";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ProbBar } from "@/components/ui/prob-bar";
-import { loadMatch, useLoad } from "@/lib/data";
+import { leagueHref, loadMatch, teamHref, useLoad } from "@/lib/data";
 import type { Analysis, MatchSummary } from "@/lib/types";
 import { dayLabel, pct, time } from "@/lib/utils";
 
@@ -26,7 +26,9 @@ function Header({ m, a }: { m: MatchSummary; a: Analysis | null }) {
   return (
     <section className="rounded-xl border border-border/70 bg-card p-5 shadow-soft sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-muted-foreground">
-        <span className="truncate">{m.competition}</span>
+        <Link href={leagueHref(m.competition_key)} className="truncate hover:underline">
+          {m.competition}
+        </Link>
         <span className="flex items-center gap-2">
           {m.is_derby && (
             <span className="flex items-center gap-1 rounded-full bg-mid/15 px-2 py-0.5 font-semibold text-mid">
@@ -37,7 +39,9 @@ function Header({ m, a }: { m: MatchSummary; a: Analysis | null }) {
         </span>
       </div>
       <div className="mt-5 grid grid-cols-[1fr_auto_1fr] items-center gap-3 text-center">
-        <p className="text-[19px] font-extrabold leading-tight tracking-tight sm:text-2xl">{m.home.name}</p>
+        <Link href={teamHref(String(m.home.id))} className="text-[19px] font-extrabold leading-tight tracking-tight underline-offset-4 hover:underline sm:text-2xl">
+          {m.home.name}
+        </Link>
         <div className="min-w-[84px]">
           {finished ? (
             <p className="text-[34px] font-extrabold leading-none tabular">
@@ -47,7 +51,9 @@ function Header({ m, a }: { m: MatchSummary; a: Analysis | null }) {
             <p className="text-[28px] font-extrabold leading-none tabular">{time(m.kickoff)}</p>
           )}
         </div>
-        <p className="text-[19px] font-extrabold leading-tight tracking-tight sm:text-2xl">{m.away.name}</p>
+        <Link href={teamHref(String(m.away.id))} className="text-[19px] font-extrabold leading-tight tracking-tight underline-offset-4 hover:underline sm:text-2xl">
+          {m.away.name}
+        </Link>
       </div>
       {m.p_home !== null && (
         <div className="mt-6 space-y-1.5">

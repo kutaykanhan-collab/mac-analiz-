@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 
@@ -56,7 +57,12 @@ function Matches() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3">
-        <h1 className="text-2xl font-bold tracking-tight">Maçlar</h1>
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold tracking-tight">Maçlar</h1>
+          <Link href="/ligler" className="rounded-full border bg-card px-3 py-1.5 text-sm font-semibold shadow-soft">
+            Lig eğilimleri
+          </Link>
+        </div>
         <FilterBar
           defaultDay={day}
           withSearch

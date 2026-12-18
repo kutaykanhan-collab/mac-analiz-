@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { api } from "./api";
-import type { CouponOut, DayData, MatchDetail, MatchSummary, Meta, Performance, PlansData, RollingData, SystemCouponOut } from "./types";
+import type { CouponOut, LeagueTrend, TeamPage, DayData, MatchDetail, MatchSummary, Meta, Performance, PlansData, RollingData, SystemCouponOut } from "./types";
 import { shiftDay, todayIso } from "./utils";
 
 /**
@@ -20,6 +20,18 @@ async function file<T>(path: string): Promise<T | null> {
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
   return (await res.json()) as T;
+}
+
+export const teamFile = (id: string) => id.replace(/[^A-Za-z0-9_-]/g, "_");
+export const teamHref = (id: string) => `/team?id=${encodeURIComponent(id)}`;
+export const leagueHref = (key: string) => `/ligler?lig=${encodeURIComponent(key)}`;
+
+export async function loadTeam(id: string): Promise<TeamPage | null> {
+  return STATIC ? file<TeamPage>(`team/${teamFile(id)}.json`) : null;
+}
+
+export async function loadLeagues(): Promise<{ day: string; leagues: LeagueTrend[] } | null> {
+  return STATIC ? file<{ day: string; leagues: LeagueTrend[] }>("leagues.json") : null;
 }
 
 export const matchHref = (id: number | string) => `/match?id=${encodeURIComponent(String(id))}`;

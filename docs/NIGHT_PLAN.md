@@ -38,4 +38,4 @@ Araştırma bölümleri "bilgi amaçlı" rehbere taşındı. Öncelik: gerçek m
 2. Eski plandaki 3–11 sırayla: oran hareketi → CLV → kalibrasyon grafiği → sürpriz alarmı → kendi kuponunu yap → takım sayfası → lig eğilimleri → canlı momentum/alarm → PWA + favoriler.
 3. Bunlar bitince derin araştırma turları (yeni model/özellik fikirleri).
 
-İlerleme (Sıra 03:51): 3 oran hareketi ✅ · 4 CLV ✅ · C geri test ✅ · 5 market/güç isabeti ✅ · 6 sürpriz alarmı ✅ (05:25) · 7 kendi kuponun ✅ (05:55)
+İlerleme (Sıra 03:51): 3 oran hareketi ✅ · 4 CLV ✅ · C geri test ✅ · 5 market/güç isabeti ✅ · 6 sürpriz alarmı ✅ (05:25) · 7 kendi kuponun ✅ (05:55) · 8 takım sayfası ✅ · 9 lig eğilimleri + puan durumu ✅ (06:25)

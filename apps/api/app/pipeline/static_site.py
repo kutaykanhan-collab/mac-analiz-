@@ -15,6 +15,7 @@ Site verisi (yalnızca Pages'e yüklenir, commit edilmez):
 from __future__ import annotations
 
 import json
+import re
 import logging
 from collections import defaultdict
 from datetime import date, datetime, timedelta
@@ -31,6 +32,7 @@ from ..providers.football_data import FootballDataProvider, parse_csv
 from ..providers.mackolik import MackolikProvider, ParsedDay, parse
 from . import odds_track
 from .daily import DayInput, run_day
+from .teams import build_teams_and_leagues
 
 log = logging.getLogger(__name__)
 TZ = ZoneInfo("Europe/Istanbul")
@@ -665,6 +667,14 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
         _dump(sdata / "match" / f"{_safe(a.fixture.external_id)}.json",
               {"match": s, "analysis": a.model_dump(mode="json"),
                "odds_history": odds_track.history_points(odds_hist, a.fixture.external_id)})
+    # Takım sayfaları ve lig eğilimleri
+    if (sdata / "team").exists():
+        for f in (sdata / "team").glob("*.json"):
+            f.unlink()
+    teams, leagues = build_teams_and_leagues(inp.results, out.analyses, today)
+    for k, t in teams.items():
+        _dump(sdata / "team" / f"{team_file(k)}.json", t)
+    _dump(sdata / "leagues.json", {"day": today.isoformat(), "leagues": leagues})
     _dump(sdata / "days" / f"{today.isoformat()}.json",
           {"day": today.isoformat(), "matches": matches, "coupons": coupons, "systems": store.systems(today) or [],
            "moves": odds_track.moves(odds_hist, out.analyses), "upsets": upset_alerts(out.analyses)})
@@ -698,6 +708,10 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
             "model_version": params.version}
     _dump(sdata / "meta.json", meta)
     return meta
+
+
+def team_file(key: str) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]", "_", key)
 
 
 def _safe(ext_id: str) -> str:
