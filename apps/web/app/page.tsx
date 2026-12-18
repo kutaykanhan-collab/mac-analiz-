@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
@@ -86,6 +86,19 @@ function Home() {
         </div>
 
         <PlansStrip day={day} />
+        <Link
+          href="/sihirbaz"
+          className="flex items-center gap-3 rounded-3xl border border-primary/30 bg-primary/5 p-4 shadow-soft transition-shadow hover:shadow-lift"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-primary text-primary-foreground">
+            <Sparkles className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold">Kupon sihirbazı</span>
+            <span className="block text-sm text-muted-foreground">Hedef oranını seç, en yüksek ihtimalli kuponu kurayım.</span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </Link>
         <FavStrip matches={data?.matches ?? []} />
 
         <nav className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]" aria-label="Kupon türü">

@@ -39,3 +39,6 @@ Araştırma bölümleri "bilgi amaçlı" rehbere taşındı. Öncelik: gerçek m
 3. Bunlar bitince derin araştırma turları (yeni model/özellik fikirleri).
 
 İlerleme (Sıra 03:51): 3 oran hareketi ✅ · 4 CLV ✅ · C geri test ✅ · 5 market/güç isabeti ✅ · 6 sürpriz alarmı ✅ (05:25) · 7 kendi kuponun ✅ (05:55) · 8 takım sayfası ✅ · 9 lig eğilimleri + puan durumu ✅ (06:25) · 10 canlı momentum, gol kokusu, gol bildirimi ✅ · 11 PWA + favoriler ✅ (06:55)
+
+## Derin araştırma turları
+- D1 (07:25) Kupon sihirbazı: hedef oran → en yüksek tutma ihtimalli kombinasyon (dinamik programlama), filtreler, 2 alternatif ✅

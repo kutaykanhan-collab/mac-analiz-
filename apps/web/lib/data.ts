@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { api } from "./api";
+import type { PoolPick } from "./wizard";
 import type { CouponOut, LeagueTrend, TeamPage, DayData, MatchDetail, MatchSummary, Meta, Performance, PlansData, RollingData, SystemCouponOut } from "./types";
 import { shiftDay, todayIso } from "./utils";
 
@@ -32,6 +33,10 @@ export async function loadTeam(id: string): Promise<TeamPage | null> {
 
 export async function loadLeagues(): Promise<{ day: string; leagues: LeagueTrend[] } | null> {
   return STATIC ? file<{ day: string; leagues: LeagueTrend[] }>("leagues.json") : null;
+}
+
+export async function loadPicks(): Promise<{ day: string; generated_at: string; picks: PoolPick[] } | null> {
+  return STATIC ? file<{ day: string; generated_at: string; picks: PoolPick[] }>("picks.json") : null;
 }
 
 export const matchHref = (id: number | string) => `/match?id=${encodeURIComponent(String(id))}`;

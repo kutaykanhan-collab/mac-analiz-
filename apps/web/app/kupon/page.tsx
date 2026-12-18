@@ -60,9 +60,14 @@ export default function KuponPage() {
             Bir maça gir, beğendiğin seçeneğin yanındaki + düğmesine dokun. Burada ortak tutma ihtimalini, adil oranı ve
             değerini görürsün.
           </p>
-          <Link href="/matches" className="mt-4 inline-block rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">
-            Maçlara git
-          </Link>
+          <div className="mt-4 flex justify-center gap-2">
+            <Link href="/sihirbaz" className="rounded-full bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground">
+              Sihirbazla kur
+            </Link>
+            <Link href="/matches" className="rounded-full border px-5 py-2 text-sm font-semibold">
+              Maçlara git
+            </Link>
+          </div>
         </div>
       </div>
     );

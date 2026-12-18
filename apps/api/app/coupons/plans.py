@@ -234,3 +234,23 @@ def _step_dict(a: MatchAnalysis, s: Step, i: int) -> dict:
             "odds": s.odds, "p": round(s.p, 4), "strength": round(s.strength, 1), "estimated": s.estimated,
             "exp": [a.exp_home, a.exp_away] if a.exp_home is not None else None,
             "legs": legs, "outcome": "pending"}
+
+
+def pick_pool(analyses: list[MatchAnalysis], now: datetime | None = None, max_per_match: int = 4) -> list[dict]:
+    """Kupon sihirbazı için günün seçim havuzu (sitede tarayıcıda kombine edilir)."""
+    out = []
+    for a in analyses:
+        if (now and a.fixture.kickoff <= now) or not playable(a):
+            continue
+        ps = [x for x in picks_for(a, margin=_match_margin(a))
+              if x.strength >= 3 and x.p >= 0.5 and x.odds >= 1.25
+              and not (x.market in GOAL_MARKETS and x.odds_estimated)]
+        ps.sort(key=lambda x: (x.strength, x.p), reverse=True)
+        fx = a.fixture
+        for x in ps[:max_per_match]:
+            out.append({"match_id": fx.external_id, "home": fx.home, "away": fx.away,
+                        "competition": fx.competition_name or fx.competition, "kickoff": fx.kickoff.isoformat(),
+                        "market": x.market, "selection": x.selection, "line": x.line, "label": _label(x, a),
+                        "family": x.family, "odds": x.odds, "odds_estimated": x.odds_estimated, "p": round(x.p, 4),
+                        "strength": x.strength, "reason": x.reasons[0] if x.reasons else None})
+    return out

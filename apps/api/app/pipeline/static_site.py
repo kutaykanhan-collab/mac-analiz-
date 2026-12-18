@@ -26,6 +26,7 @@ from ..analysis.domain import MatchAnalysis, Result
 from ..analysis.params import ModelParams
 from ..analysis.upsets import upset_alerts
 from ..coupons.bankroll import pick_rolling_leg, plan
+from ..coupons.plans import pick_pool
 from ..coupons.settlement import Outcome, settle_coupon, settle_leg
 from ..coupons.systems import settle_system
 from ..providers.football_data import FootballDataProvider, parse_csv
@@ -675,6 +676,8 @@ def build(data_dir: Path, site_dir: Path, today: date | None = None, offline_arc
     for k, t in teams.items():
         _dump(sdata / "team" / f"{team_file(k)}.json", t)
     _dump(sdata / "leagues.json", {"day": today.isoformat(), "leagues": leagues})
+    _dump(sdata / "picks.json", {"day": today.isoformat(), "generated_at": now_t.isoformat(timespec="minutes"),
+                                 "picks": pick_pool(out.analyses, now=now_t)})
     _dump(sdata / "days" / f"{today.isoformat()}.json",
           {"day": today.isoformat(), "matches": matches, "coupons": coupons, "systems": store.systems(today) or [],
            "moves": odds_track.moves(odds_hist, out.analyses), "upsets": upset_alerts(out.analyses)})
