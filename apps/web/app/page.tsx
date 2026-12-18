@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
@@ -98,6 +98,19 @@ function Home() {
           <span className="min-w-0 flex-1">
             <span className="block text-[15px] font-bold">Kupon sihirbazı</span>
             <span className="block text-sm text-muted-foreground">Hedef oranını seç, en yüksek ihtimalli kuponu kurayım.</span>
+          </span>
+          <ChevronRight className="h-4 w-4 text-muted-foreground" />
+        </Link>
+        <Link
+          href="/farkli"
+          className="flex items-center gap-3 rounded-3xl border border-safe/30 bg-safe/5 p-4 shadow-soft transition-shadow hover:shadow-lift"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-safe text-white">
+            <ShieldCheck className="h-5 w-5" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[15px] font-bold">Farklı kombin</span>
+            <span className="block text-sm text-muted-foreground">Favorinin MS&apos;i yerine korner, şut, kart, dakika: patlamaya dayanıklı seçenekler.</span>
           </span>
           <ChevronRight className="h-4 w-4 text-muted-foreground" />
         </Link>

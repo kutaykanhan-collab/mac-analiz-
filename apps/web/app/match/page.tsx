@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronLeft, Flame } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, Flame } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 
@@ -139,6 +139,16 @@ function MatchView() {
                 ? "Form ve istatistiklerin güçlü desteklediği, oranı 1.45 ve üstü bir seçenek bulunamadı. Bu maçı oynamamak da bir seçenek."
                 : "Takımların son maç istatistikleri yetersiz; öneri yalnızca güçlü istatistik desteği olduğunda verilir."}
             </Alert>
+          )}
+
+          {m.sport === "football" && a.score_matrix && (
+            <Link
+              href={`/farkli?id=${encodeURIComponent(String(m.id))}`}
+              className="flex items-center justify-between rounded-2xl border border-safe/30 bg-safe/5 px-4 py-3 text-sm font-semibold"
+            >
+              <span>Bütün marketler ve farklı kombinler (korner, şut, kart, dakika, kombo)</span>
+              <ChevronRight className="h-4 w-4 text-muted-foreground" />
+            </Link>
           )}
 
           {(a.insights?.length ?? 0) > 0 && (
